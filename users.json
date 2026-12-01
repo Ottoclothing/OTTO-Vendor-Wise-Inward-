@@ -1,0 +1,9 @@
+[
+ {
+  "id": "admin",
+  "name": "Admin",
+  "salt": "e3686b3026b7c20e",
+  "hash": "03a9aec68e0b5e2399278485a278ea4307afc33df1e61da5fa18beca9b5e1673",
+  "admin": true
+ }
+]
