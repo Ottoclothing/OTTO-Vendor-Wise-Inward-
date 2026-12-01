@@ -1,0 +1,29 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>User Access Manager</title><link rel="stylesheet" href="style.css"></head>
+<body><main>
+<div class="masthead"><img class="logo-l" src="img/otto-logo.png" alt="OTTO"><h1 class="company">Otto Clothing Pvt Ltd</h1><img class="logo-r" src="img/cb-logo.jpg" alt="C&amp;B"></div>
+<div style="text-align:center;font:700 19px Cambria,Georgia,serif;margin:10px 0">User Access Manager</div>
+<p class="note" style="font-size:12px;color:var(--muted)">Create users, then download <b>users.json</b> and upload it to the GitHub repository (replace the old one). Passwords are never stored in plain text. Nothing on this page is sent anywhere.</p>
+<div class="card"><h2>Add / replace a user</h2>
+<div class="filters inline"><label>User ID<input id="uid"></label><label>Name<input id="uname"></label><label>Password (min 6)<input id="upw" type="text"></label></div>
+<p><label><input type="checkbox" id="uadmin"> Admin (sees every report and all data, no limits)</label></p>
+<p><b>Reports this user can open</b><br>
+<label><input type="checkbox" class="tb" value="summary" checked> Summary</label> &nbsp;<label><input type="checkbox" class="tb" value="vendor" checked> Vendor wise</label> &nbsp;<label><input type="checkbox" class="tb" value="dept" checked> Department wise</label> &nbsp;<label><input type="checkbox" class="tb" value="mer" checked> Merchandiser / WH</label> &nbsp;<label><input type="checkbox" class="tb" value="cmp" checked> Season compare</label> &nbsp;<label><input type="checkbox" class="tb" value="ord" checked> Order wise</label> &nbsp;<label><input type="checkbox" class="tb" value="unm"> Not in Item Master</label></p>
+<p><label><input type="checkbox" id="udl" checked> Allow Excel / PDF / PPT download</label></p>
+<p><b>Data limit (optional)</b> – type exact names as they appear in the report; separate several with ;<br>
+<div class="filters inline"><label>Merchandiser<input id="sm"></label><label>Vendor<input id="sv"></label><label>Department<input id="sd"></label><label>WH Head<input id="sw"></label><label>Brand<input id="sb"></label></div></p>
+<button class="btn primary" onclick="add()">Add user</button></div>
+<div class="sec-title" style="display:flex;justify-content:space-between;border-bottom:2px solid var(--brand);margin:14px 0 8px;font-weight:700">Users in this list</div>
+<div id="list"></div>
+<p><button class="btn primary" onclick="dl()">Download users.json</button> &nbsp; <label class="btn">Load existing users.json <input type="file" accept=".json" id="lf" style="display:none"></label></p>
+</main><script>
+const $=i=>document.getElementById(i);let users=[];
+async function sha(pw,salt){const e=new TextEncoder(),k=await crypto.subtle.importKey('raw',e.encode(pw),'PBKDF2',false,['deriveBits']),b=await crypto.subtle.deriveBits({name:'PBKDF2',salt:e.encode(salt),iterations:100000,hash:'SHA-256'},k,256);return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+const rnd=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(x=>x.toString(16).padStart(2,'0')).join('');
+async function add(){const id=$('uid').value.trim().toLowerCase(),pw=$('upw').value;if(!id||pw.length<6){alert('User ID is required and the password needs at least 6 characters.');return}
+ const salt=rnd(8),u={id,name:$('uname').value.trim()||id,salt,hash:await sha(pw,salt),admin:$('uadmin').checked,tabs:[...document.querySelectorAll('.tb:checked')].map(x=>x.value),dl:$('udl').checked,scope:{}};
+ [['mer','sm'],['vendor','sv'],['dept','sd'],['wh','sw'],['brand','sb']].forEach(([k,i])=>{const v=$(i).value.trim();if(v)u.scope[k]=v.split(';').map(s=>s.trim()).filter(Boolean)});
+ if(!Object.keys(u.scope).length)delete u.scope;users=users.filter(x=>x.id!==id);users.push(u);['uid','uname','upw','sm','sv','sd','sw','sb'].forEach(i=>$(i).value='');draw()}
+function draw(){$('list').innerHTML='<div class="tbl-wrap"><table><thead><tr><th>ID</th><th>Name</th><th>Admin</th><th>Reports</th><th>Download</th><th>Data limit</th><th></th></tr></thead><tbody>'+users.map((u,i)=>`<tr><td>${u.id}</td><td>${u.name}</td><td>${u.admin?'Yes':'-'}</td><td>${u.admin?'All':u.tabs.join(', ')}</td><td>${u.dl===false?'No':'Yes'}</td><td>${u.scope?Object.entries(u.scope).map(([k,v])=>k+': '+[].concat(v).join('; ')).join(' | '):'-'}</td><td><button class="btn" onclick="users.splice(${i},1);draw()">Remove</button></td></tr>`).join('')+'</tbody></table></div>'}
+function dl(){if(!users.length){alert('Add at least one user first.');return}if(!users.some(u=>u.admin)&&!confirm('No admin user in the list. Continue?'))return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(users,null,1)],{type:'application/json'}));a.download='users.json';a.click()}
+$('lf').onchange=async e=>{try{users=JSON.parse(await e.target.files[0].text());draw()}catch(x){alert('Could not read that file.')}};draw();
+</script></body></html>
