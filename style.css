@@ -209,3 +209,9 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .lbox label{display:block;margin:10px 0;font-size:13px;font-weight:600}
 .lbox input{width:100%;box-sizing:border-box;margin-top:4px;padding:7px 9px;border:1px solid var(--line);border-radius:6px}
 .lbox .btn{width:100%;margin-top:6px}
+
+/* download popup + account */
+#dlp{position:fixed;inset:0;background:rgba(11,32,20,.35);display:flex;align-items:center;justify-content:center;z-index:90}
+#dlb{max-height:55vh;overflow:auto}
+.in{width:100%;box-sizing:border-box;padding:6px 9px;border:1px solid var(--line);border-radius:6px;margin-top:3px}
+.acc label.l{display:block;margin:8px 0;font-size:13px;font-weight:600}
