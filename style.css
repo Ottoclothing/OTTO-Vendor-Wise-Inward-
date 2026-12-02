@@ -222,3 +222,5 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .dmi:hover:not(:disabled){background:var(--band)}.dmi:disabled{opacity:.4;cursor:not-allowed}.dmi small{color:var(--muted)}
 tr.gnew td{background:var(--warn-soft)}tr.gnew td:first-child{box-shadow:inset 3px 0 0 var(--brand)}
 td .in{min-width:120px;margin:0}
+
+#sidebar.collapsed .nav-btn:hover::after{content:attr(data-tip);position:absolute;left:calc(100% + 8px);top:50%;transform:translateY(-50%);background:var(--ink);color:#fff;padding:5px 11px;border-radius:6px;white-space:nowrap;z-index:80;font-size:13px;font-weight:400}

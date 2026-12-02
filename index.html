@@ -9,13 +9,14 @@
 </head><body><div id="login" class="hidden"><div class="lbox"><div style="display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid var(--brand);padding-bottom:8px"><img src="img/otto-logo.png" style="height:40px" alt="OTTO"><img src="img/cb-logo.jpg" style="height:28px" alt="C&amp;B"></div>
 <div style="text-align:center;font:700 17px Cambria,Georgia,serif;margin:12px 0 4px">Otto Clothing Pvt Ltd</div><div style="text-align:center;color:var(--muted);font-size:12px">Vendor Wise Inward Report - Sign in</div>
 <label>User ID<input id="lid" autocomplete="username"></label><label>Password<input id="lpw" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()"></label>
-<button class="btn primary" onclick="doLogin()">Sign in</button><div id="lerr" class="status error" style="margin-top:10px"></div></div></div>
+<button class="btn primary" onclick="doLogin()">Sign in</button><div id="lerr" class="status error" style="margin-top:10px"></div><div id="lcount" style="font-size:11px;color:var(--muted);margin-top:8px"></div></div></div>
 <div id="dlp" class="hidden"><div class="lbox" style="width:430px"><h2 id="dlt" style="margin:0 0 10px;border-bottom:2px solid var(--brand);padding-bottom:6px;font-size:15px"></h2><div id="dlb"></div>
 <div style="display:flex;gap:8px;margin-top:14px;justify-content:flex-end"><button class="btn" style="width:auto" onclick="dlClose()">Cancel</button><button class="btn primary" style="width:auto" onclick="dlGo()">Download</button></div></div></div>
-<div id="app" class="hidden"><aside id="sidebar"><button class="nav-btn" id="toggle" onclick="$('sidebar').classList.toggle('collapsed')"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg><span>Menu</span></button>
-<button class="nav-btn active" id="n-report" onclick="nav('report')"><svg viewBox="0 0 24 24"><path d="M3 3v18h18M7 15l4-4 3 3 5-6"/></svg><span>Report</span></button>
-<button class="nav-btn" id="n-grp" onclick="nav('grp')"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h16"/></svg><span>Groupings</span></button>
-<button class="nav-btn" id="n-acct" onclick="nav('acct')"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><span>Account</span></button></aside><main>
+<div id="app" class="hidden"><aside id="sidebar"><button class="nav-btn" data-tip="Menu" id="toggle" onclick="$('sidebar').classList.toggle('collapsed')"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg><span>Menu</span></button>
+<button class="nav-btn active" data-tip="Report" id="n-report" onclick="nav('report')"><svg viewBox="0 0 24 24"><path d="M3 3v18h18M7 15l4-4 3 3 5-6"/></svg><span>Report</span></button>
+<button class="nav-btn" data-tip="Groupings" id="n-grp" onclick="nav('grp')"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h16"/></svg><span>Groupings</span><span class="badge" id="bg-grp"></span></button>
+<button class="nav-btn" data-tip="Season Names" id="n-sea" onclick="nav('sea')"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Season Names</span><span class="badge" id="bg-sea"></span></button>
+<button class="nav-btn" data-tip="Account" id="n-acct" onclick="nav('acct')"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><span>Account</span></button></aside><main>
 <div class="masthead"><img class="logo-l" src="img/otto-logo.png" alt="OTTO"><h1 class="company">Otto Clothing Pvt Ltd</h1><img class="logo-r" src="img/cb-logo.jpg" alt="C&amp;B"></div>
 <div class="report-title" id="ptitle">Vendor Wise Inward Report</div>
 <div id="p-report">
@@ -61,14 +62,8 @@
 <section class="view" id="v-ord"><div class="sec-title">Order wise <small><input id="q" placeholder="Search order / vendor" oninput="PG.o=1;render()" style="padding:4px 8px;border:1px solid var(--line);border-radius:6px"></small></div><div id="t-o"></div></section>
 <section class="view" id="v-unm"><div class="sec-title">Not in Item Master <small>Add these to Item_master.xlsx, then refresh</small></div>
 <p><button class="btn primary" onclick="unmXls()">Download for Item Master</button></p><div id="t-u"></div></section></div>
-<section class="page hidden" id="p-grp"><div id="gdl"></div>
-<div class="sec-title">New groupings <small id="gcount"></small></div>
-<p style="font-size:12px;color:var(--muted)">Items found in PO / GRC that are not in your Item Master yet. Fill the 5 columns (type, or pick from the list), then press the save button. They are added to the existing groupings.</p>
-<div id="t-gnew"></div>
-<p><button class="btn primary" onclick="gSave()">Add to existing groupings &amp; save</button> <span id="gmsg" style="margin-left:10px;font-size:13px"></span></p>
-<div class="sec-title">Existing groupings <small><input id="gq" placeholder="Search groupings" oninput="GQ=this.value;grpEx()" style="padding:4px 8px;border:1px solid var(--line);border-radius:6px"></small></div>
-<p style="font-size:12px;color:var(--muted)">Edit any Rev Sec / Rev Dept / Rev Brand / Merchandiser / WH Head and press the same save button.</p>
-<div id="t-gex"></div></section>
+<section class="page hidden" id="p-grp"></section>
+<section class="page hidden" id="p-sea"></section>
 <section class="page acc hidden" id="p-acct"><div class="sec-title">Account</div>
 <div class="card" style="max-width:440px"><h2>Change password</h2>
 <label class="l">Current password<input type="password" class="in" id="pwc" autocomplete="current-password"></label>
@@ -99,14 +94,14 @@ const RAW={},TB={},PG={};let BK=[],ORD,maxD=0,F=[],view='summary';const TODAY=da
 async function readWB(buf){const wb=XLSX.read(buf,{type:'array',cellDates:true});return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''}).map(r=>{const o={};for(const k in r)o[k.trim().toUpperCase()]=r[k];return o})}
 let H=null,FILEINFO='';
 function mergeRows(parts,kf){const m=new Map();parts.sort((a,b)=>a.lm-b.lm).forEach(p=>{const c=new Map();p.rows.forEach(r=>{const k=kf(r),n=(c.get(k)||0)+1;c.set(k,n);m.set(k+'#'+n,r)})});return[...m.values()]}
-const KF={po:r=>[r.ORDER_NO,r.DESIGN,r['SHADE/COLOUR'],r.SIZE,r['FIT/SLEEVE']].map(S).join('|'),grc:r=>JSON.stringify(Object.values(r)),im:r=>key(r.DIVISION,r.SECTION,r.DEPT,r.BRAND)};
+const KF={po:r=>[r.ORDER_NO,r.DESIGN,r['SHADE/COLOUR'],r.SIZE,r['FIT/SLEEVE']].map(S).join('|'),grc:r=>JSON.stringify(Object.values(r)),im:r=>key(r.DIVISION,r.SECTION,r.DEPT,r.BRAND),sn:r=>S(r.CODE).toUpperCase()};
 const setRaw=(k,parts)=>{RAW[k]=mergeRows(parts,KF[k])};
 const idb=(m,k,v)=>new Promise((res,rej)=>{const o=indexedDB.open('otto-report',1);o.onupgradeneeded=()=>o.result.createObjectStore('h');o.onerror=()=>rej(o.error);o.onsuccess=()=>{const s=o.result.transaction('h',m==='get'?'readonly':'readwrite').objectStore('h'),r=m==='get'?s.get(k):s.put(v,k);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}});
 const kind=n=>{n=n.toLowerCase();return n.includes('grc')?'grc':n.includes('item')?'im':(n.startsWith('po')||n.includes('purchase'))?'po':null};
-async function loadDir(h){const parts={im:[],po:[],grc:[]};$('status').textContent='Reading Drive folder…';
+async function loadDir(h){const parts={im:[],po:[],grc:[],sn:[]};$('status').textContent='Reading Drive folder…';
  for await(const [name,e] of h.entries()){if(e.kind!=='directory')continue;const k=kind(name);if(!k)continue;
   for await(const [fn,fe] of e.entries()){if(fe.kind!=='file'||fn.startsWith('~$')||!/\.xlsx?$/i.test(fn))continue;
-   $('status').textContent='Reading '+name+'/'+fn+' …';const f=await fe.getFile();parts[k].push({lm:f.lastModified,rows:await readWB(await f.arrayBuffer())})}}
+   $('status').textContent='Reading '+name+'/'+fn+' …';const f=await fe.getFile(),rows=await readWB(await f.arrayBuffer());parts[(k==='im'&&rows.length&&('SEASON NAME' in rows[0]))?'sn':k].push({lm:f.lastModified,rows})}}
  const miss=['po','im','grc'].filter(k=>!parts[k].length);
  if(miss.length){$('status').textContent='No Excel files found for: '+miss.join(', ').replace('im','item')+'. The chosen folder must contain sub-folders named PO, Item (e.g. "Item Master") and GRC, each with .xlsx files.';return}
  for(const k in parts)setRaw(k,parts[k]);FILEINFO=`Files: PO ${parts.po.length} · Item ${parts.im.length} · GRC ${parts.grc.length}`;build()}
@@ -131,10 +126,11 @@ function combo(id,label,items,onSel){const el=$(id);let cur='',lf=[];
  lab();Object.defineProperty(el,'value',{configurable:true,get:()=>cur,set:v=>{cur=v;lab()}})}
 document.addEventListener('click',()=>document.querySelectorAll('.ddp.on').forEach(x=>x.classList.remove('on')));
 function build(){
- const IM=new Map();RAW.im.forEach(r=>IM.set(key(r.DIVISION,r.SECTION,r.DEPT,r.BRAND),r));IMV=IM;
+ const IM=new Map();RAW.im.forEach(r=>IM.set(key(r.DIVISION,r.SECTION,r.DEPT,r.BRAND),r));IMV=IM;if(!(RAW.sn&&RAW.sn.length)){try{RAW.sn=JSON.parse(localStorage.getItem('otto_sn')||'[]')}catch(e){RAW.sn=[]}}
+ SNV=new Map(RAW.sn.filter(r=>S(r.CODE)).map(r=>[S(r.CODE).toUpperCase(),r]));const sname=c=>{const r=SNV.get(c),n=r&&S(r['SEASON NAME']);return n?n+(S(r.YEAR)?' '+S(r.YEAR):''):(c==='NA'?'No PO':c)};
  BK=[];const ord=new Map();
  function addB(o,season,dv,sc,dp,br,q){const ik=key(dv,sc,dp,br),k=season+'|'+ik;let b=o.bk.get(k);
-  if(!b){const m=IM.get(ik),u='Unmapped';b={o,season,ik,div:S(dv),sec:S(sc),dep:S(dp),brand:S(br),mapped:!!m,rsec:m?S(m['REV SEC']):u,rdep:m?S(m['REV DEPT']):u,rbrand:m?S(m['REV BRAND']):u,mer:m?S(m.MERCHANDISER):u,wh:m?S(m['WH HEAD']):u,ord:0,rec:0,gross:0,gdue:0,ret:0,ont:0,l7:0,p7:0,first:null,last:null,share:0,ev:[]};o.bk.set(k,b);BK.push(b)}
+  if(!b){const m=IM.get(ik),u='Unmapped';b={o,sc:season,season:sname(season),ik,div:S(dv),sec:S(sc),dep:S(dp),brand:S(br),mapped:!!m,rsec:m?S(m['REV SEC']):u,rdep:m?S(m['REV DEPT']):u,rbrand:m?S(m['REV BRAND']):u,mer:m?S(m.MERCHANDISER):u,wh:m?S(m['WH HEAD']):u,ord:0,rec:0,gross:0,gdue:0,ret:0,ont:0,l7:0,p7:0,first:null,last:null,share:0,ev:[]};o.bk.set(k,b);BK.push(b)}
   b.ord+=q;return b}
  RAW.po.forEach(r=>{const no=S(r.ORDER_NO);if(!no)return;let o=ord.get(no);
   if(!o){o={no,vendor:S(r.SUPPLIER_NAME),od:day(r.ORDER_DATE),due:null,tot:0,bk:new Map(),noPO:false,ev:[]};ord.set(no,o)}
@@ -156,9 +152,10 @@ function build(){
  {const sl=[...new Set(BK.map(b=>b.season))].filter(x=>x!=='NA').sort(),go=()=>{for(const k in PG)PG[k]=1;render()};Object.defineProperty($('cA'),'value',{configurable:true,get:()=>$('fSeason').value,set:v=>{}});combo('cB','None (standalone)',sl,go)}
  opt('fWh','All',BK.map(b=>b.wh));opt('fDep','All',BK.map(b=>b.rdep));opt('fBrand','All',BK.map(b=>b.rbrand));
  const nopo=[...new Set(BK.filter(b=>b.o.noPO).map(b=>b.o))],unm=new Set(BK.filter(b=>!b.mapped).map(b=>b.ik));
- const msg=[];if(nopo.length)msg.push(`${nopo.length} GRC orders have no PO in the PO file (possibly older POs) – shown under Season "NA".`);
+ const msg=[];if(nopo.length)msg.push(`${nopo.length} GRC orders have no PO in the PO file (possibly older POs) – shown under Season "No PO".`);
  if(unm.size)msg.push(`${unm.size} Division-Section-Dept-Brand combinations are missing in the Item Master – see the "Not in Item Master" tab.`);
- $('status').innerHTML=msg.join('<br>');render()}
+ {const ns=new Set(BK.filter(b=>b.sc!=='NA'&&!SNV.has(b.sc)).map(b=>b.sc)).size;if(ns)msg.push(`${ns} new season code(s) need a name - open Season Names in the menu.`)}
+ $('status').innerHTML=msg.join('<br>');badges();render()}
 function clr(){['fSeason','fVendor','fMer','fWh','fDep','fBrand'].forEach(id=>$(id).value='');render()}
 const pass=(b,ss)=>(ss||!$('fSeason').value||b.season===$('fSeason').value)&&(!$('fVendor').value||b.o.vendor===$('fVendor').value)&&(!$('fMer').value||b.mer===$('fMer').value)&&(!$('fWh').value||b.wh===$('fWh').value)&&(!$('fDep').value||b.rdep===$('fDep').value)&&(!$('fBrand').value||b.rbrand===$('fBrand').value);
 
@@ -186,7 +183,7 @@ function grouped(id,kf,h){const rows=[];agg(F,kf).sort(byOrd).forEach(g=>{rows.p
 
 function render(){try{renderX()}catch(e){$("status").textContent="Error: "+e.message;console.error(e)}}
 function renderX(){
- if(!BK.length)return;F=BK.filter(pass);const T=tot(F),m=M(T);
+ if(!BK.length)return;F=BK.filter(b=>pass(b));const T=tot(F),m=M(T);
  $('info').innerHTML=`<b>GRC up to:</b> ${dstr(maxD)} &nbsp;|&nbsp; <b>Orders:</b> ${T.orders.size} &nbsp;|&nbsp; <b>Season:</b> ${$('fSeason').value||'All'} &nbsp;|&nbsp; <b>Report date:</b> ${dstr(TODAY)}${FILEINFO?' &nbsp;|&nbsp; '+FILEINFO:''}`;
  $('cmp').textContent=`Current run rate = last 7 days (${dstr(maxD-6)} to ${dstr(maxD)}) compared with the previous 7 days`;
  const tile=(k,v,s)=>`<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
@@ -209,7 +206,7 @@ function show(v){if(!tabOK(v))v=TABS.find(t=>tabOK(t[0]))[0];view=v;if(v==='acct
  $('tabs').innerHTML=TABS.filter(t=>tabOK(t[0])).map(t=>`<button class="btn ${t[0]===v?'on':''}" onclick="show('${t[0]}')">${t[1]}</button>`).join('')}
 
 /* ---------- season compare ---------- */
-const codes=s=>s.split(',').map(x=>x.trim().toUpperCase()).filter(Boolean);
+const codes=s=>S(s)?[S(s)]:[];
 function cmpRows(kf){const base=BK.filter(b=>pass(b,1)),A=codes($('cA').value),B=codes($('cB').value),
  a=new Map(agg(base.filter(b=>A.includes(b.season)),kf).map(r=>[r.k,r])),bm=new Map(agg(base.filter(b=>B.includes(b.season)),kf).map(r=>[r.k,r]));
  const rows=[...new Set([...a.keys(),...bm.keys()])].map(k=>({k,a:a.get(k)||{ord:0,rec:0},b:bm.get(k)||{ord:0,rec:0}})).sort((x,y)=>(y.a.ord+y.b.ord)-(x.a.ord+x.b.ord));
@@ -329,12 +326,12 @@ const tabOK=t=>t==='acct'?!!U:(!U||U.admin||!U.tabs||U.tabs.includes(t));
 const scopeOK=b=>!U||!U.scope||Object.entries({mer:b.mer,vendor:b.o.vendor,dept:b.rdep,wh:b.wh,brand:b.rbrand}).every(([k,v])=>!U.scope[k]||[].concat(U.scope[k]).includes(v));
 async function sha(pw,salt){const e=new TextEncoder(),k=await crypto.subtle.importKey('raw',e.encode(pw),'PBKDF2',false,['deriveBits']),b=await crypto.subtle.deriveBits({name:'PBKDF2',salt:e.encode(salt),iterations:100000,hash:'SHA-256'},k,256);return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 async function boot(){let users=null;try{const r=await fetch('users.json?t='+Date.now(),{cache:'no-store'});if(r.ok)users=await r.json()}catch(e){}
- if(!users){enter(null);return}USERS=users;let s=null;try{s=sessionStorage.getItem('otto_user')}catch(e){}
+ if(!users){enter(null);return}USERS=users;$('lcount').textContent=users.length+' user(s) loaded from users.json';let s=null;try{s=sessionStorage.getItem('otto_user')}catch(e){}
  const u=s&&users.find(x=>x.id===s);if(u){enter(u);return}$('login').classList.remove('hidden');$('lid').focus()}
 async function doLogin(){const id=$('lid').value.trim().toLowerCase(),u=USERS.find(x=>x.id.toLowerCase()===id);
- try{if(u&&await sha($('lpw').value,cred(u).salt)===cred(u).hash){try{sessionStorage.setItem('otto_user',u.id)}catch(e){}$('lpw').value='';$('login').classList.add('hidden');enter(u)}else $('lerr').textContent='Invalid user ID or password.'}catch(e){$('lerr').textContent='Login needs a secure (https) page.'}}
+ try{if(u&&await sha($('lpw').value,cred(u).salt)===cred(u).hash){try{sessionStorage.setItem('otto_user',u.id)}catch(e){}$('lpw').value='';$('login').classList.add('hidden');enter(u)}else $('lerr').textContent=u?'Wrong password for this user.':'This user ID is not in users.json yet. The admin must upload the latest users.json to GitHub, wait 2 minutes, then press Ctrl+F5.'}catch(e){$('lerr').textContent='Login needs a secure (https) page.'}}
 function logout(){try{sessionStorage.removeItem('otto_user')}catch(e){}location.reload()}
-function enter(u){U=u;$('app').classList.remove('hidden');if(!tabOK('grp'))$('n-grp').classList.add('hidden');if(!u)$('n-acct').classList.add('hidden');if(u){$('who').innerHTML=`Signed in: <b>${esc(u.name||u.id)}</b> &nbsp;·&nbsp; <a href="#" onclick="logout();return false">Sign out</a>`;
+function enter(u){U=u;$('app').classList.remove('hidden');if(!tabOK('grp'))$('n-grp').classList.add('hidden');if(!tabOK('sea'))$('n-sea').classList.add('hidden');if(!u)$('n-acct').classList.add('hidden');if(u){$('who').innerHTML=`Signed in: <b>${esc(u.name||u.id)}</b> &nbsp;·&nbsp; <a href="#" onclick="logout();return false">Sign out</a>`;
   if(!u.admin&&u.dl===false)document.querySelectorAll('.dl').forEach(x=>x.classList.add('hidden'))}show('summary');start()}
 let LOCAL={};try{LOCAL=JSON.parse(localStorage.getItem('otto_pw')||'{}')}catch(e){}
 const cred=u=>{const o=LOCAL[u.id];return o&&o.base===u.hash?o:u};
@@ -350,7 +347,8 @@ function dlPop(k){if(!F.length){alert('Load the data first.');return}DLK=k;const
 function dlClose(){$('dlp').classList.add('hidden')}
 function dlGo(){const s={};document.querySelectorAll('.dlc').forEach(x=>s[x.value]=x.checked);if(!Object.values(s).some(Boolean)){alert('Tick at least one report.');return}SEL=s;dlClose();({xls,pdf,ppt})[DLK]()}
 let CHG=null;
-function dlJson(o,n){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o,null,1)],{type:'application/json'}));a.download=n;a.click()}
+async function dlJson(o,n){const t=JSON.stringify(o,null,1);try{if(window.showSaveFilePicker){const f=await showSaveFilePicker({suggestedName:n,types:[{description:'JSON',accept:{'application/json':['.json']}}]}),w=await f.createWritable();await w.write(t);await w.close();return}}catch(e){if(e.name==='AbortError')return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'application/json'}));a.download=n;a.click()}
 async function chgPw(){const m=$('pwm');m.removeAttribute('style');m.className='status error';
  if(!U){m.textContent='Login is not enabled on this page.';return}
  const u=USERS.find(x=>x.id===U.id),cur=$('pwc').value,nw=$('pwn').value,cf=$('pwf').value;
@@ -364,7 +362,7 @@ async function chgPw(){const m=$('pwm');m.removeAttribute('style');m.className='
  ['pwc','pwn','pwf'].forEach(i=>$(i).value='');m.className='status';m.style.background='var(--good-soft)';m.style.color='var(--good)';
  m.innerHTML='Password changed. Use the new password from now on, on this computer.<br>'+(U.admin?'To make it work on every computer, go to <b>User access</b> below, download users.json and upload it to GitHub.':'To make it work on other computers, <a href="#" onclick="dlJson(CHG,\'password-change-\'+CHG.id+\'.json\');return false"><b>download this file</b></a> and send it to your admin.')}
 function acctInit(){const a=$('adm');if(!U||!U.admin){a.classList.add('hidden');return}a.classList.remove('hidden');
- if(!$('admTabs').innerHTML)$('admTabs').innerHTML=[...TABS,['grp','Groupings']].map(t=>`<label class="fl" style="font-weight:400;display:inline-flex;margin:2px 12px 2px 0"><input type="checkbox" class="tbx" value="${t[0]}" ${['unm','grp'].includes(t[0])?'':'checked'} style="min-width:0"> ${t[1]}</label>`).join('');admDraw()}
+ if(!$('admTabs').innerHTML)$('admTabs').innerHTML=[...TABS,['grp','Groupings'],['sea','Season Names']].map(t=>`<label class="fl" style="font-weight:400;display:inline-flex;margin:2px 12px 2px 0"><input type="checkbox" class="tbx" value="${t[0]}" ${['unm','grp','sea'].includes(t[0])?'':'checked'} style="min-width:0"> ${t[1]}</label>`).join('');admDraw()}
 async function admAdd(){const id=$('nid').value.trim().toLowerCase(),pw=$('npw').value;if(!id||pw.length<6){alert('User ID is required and the password needs at least 6 characters.');return}
  const salt=rnd(8),u={id,name:$('nname').value.trim()||id,salt,hash:await sha(pw,salt),admin:$('nadm').checked,tabs:[...document.querySelectorAll('.tbx:checked')].map(x=>x.value),dl:$('ndl').checked,scope:{}};
  [['mer','nsm'],['vendor','nsv'],['dept','nsd'],['wh','nsw'],['brand','nsb']].forEach(([k,i])=>{const v=$(i).value.trim();if(v)u.scope[k]=v.split(';').map(s=>s.trim()).filter(Boolean)});if(!Object.keys(u.scope).length)delete u.scope;
@@ -377,24 +375,44 @@ const cmpAvail=()=>codes($('cA').value).length>0&&codes($('cB').value).length>0;
 function cmpUI(){const ok=cmpAvail();document.querySelectorAll('.cmpb').forEach(x=>x.disabled=!ok);$('dmhint').textContent=ok?`(${codes($('cA').value).join('+')} vs ${codes($('cB').value).join('+')})`:'(choose Season and Compare with)'}
 function dlMenu(e){e.stopPropagation();const p=$('dlmp'),o=p.classList.contains('on');document.querySelectorAll('.ddp.on').forEach(x=>x.classList.remove('on'));if(!o)p.classList.add('on')}
 function dlStart(k,c){if(!F.length){alert('Load the data first.');return}if(c){SEL={cmp:true};({xls,pdf,ppt})[k]();return}if(k==='pdf'){SEL={sum:true};pdf();return}dlPop(k)}
-function nav(p){['report','grp','acct'].forEach(x=>{$('p-'+x).classList.toggle('hidden',x!==p);$('n-'+x).classList.toggle('active',x===p)});$('ptitle').textContent={report:'Vendor Wise Inward Report',grp:'Groupings',acct:'Account'}[p];if(p==='grp')grpInit();if(p==='acct')acctInit()}
-/* ---------- groupings ---------- */
-let IMV=new Map(),GNEW={},NWL=[],EXL=[],GQ='';
-const GC=['REV SEC','REV DEPT','REV BRAND','MERCHANDISER','WH HEAD'],GL={'REV SEC':'Rev Sec','REV DEPT':'Rev Dept','REV BRAND':'Rev Brand','MERCHANDISER':'Merchandiser','WH HEAD':'WH Head'},q2=s=>esc(s).replace(/"/g,'&quot;');
-const gIn=(c,v,fn)=>`<input class="in" list="dl-${c.replace(' ','_')}" value="${q2(v)}" onchange="${fn}">`;
-function grpInit(){if(!BK.length){$('gmsg').textContent='Load the data first.';return}
- $('gdl').innerHTML=GC.map(c=>`<datalist id="dl-${c.replace(' ','_')}">${[...new Set([...IMV.values()].map(r=>S(r[c])).filter(Boolean))].sort().map(x=>`<option value="${q2(x)}">`).join('')}</datalist>`).join('');
- NWL=agg(BK.filter(b=>!b.mapped),b=>b.ik).sort(byOrd);$('gcount').textContent=NWL.length?NWL.length+' not grouped yet':'all items are grouped';
- tbl('gnew',[{h:'Division',f:r=>esc(r.b.div)},{h:'Section',f:r=>esc(r.b.sec)},{h:'Department',f:r=>esc(r.b.dep)},{h:'Brand',f:r=>esc(r.b.brand)},{h:'Ordered',n:1,f:r=>fmt(r.ord)},...GC.map(c=>({h:GL[c],f:r=>gIn(c,(GNEW[r.k]||{})[c]||'',`gNw(${r._i},'${c}',this.value)`)}))],NWL.map((r,i)=>({...r,_c:'gnew',_i:i})),15);grpEx()}
-function gNw(i,c,v){const k=NWL[i].k;(GNEW[k]=GNEW[k]||{})[c]=v.trim()}
-function grpEx(){EXL=[...IMV.values()].sort((a,b)=>S(a.DIVISION+a.SECTION+a.DEPT).localeCompare(S(b.DIVISION+b.SECTION+b.DEPT)));const q=GQ.toLowerCase();
- tbl('gex',[{h:'Division',f:x=>esc(x.r.DIVISION)},{h:'Section',f:x=>esc(x.r.SECTION)},{h:'Dept',f:x=>esc(x.r.DEPT)},{h:'Brand',f:x=>esc(x.r.BRAND)},...GC.map(c=>({h:GL[c],f:x=>gIn(c,S(x.r[c]),`gEd(${x._i},'${c}',this.value)`)}))],EXL.map((r,i)=>({r,_i:i})).filter(x=>!q||Object.values(x.r).join(' ').toLowerCase().includes(q)),15)}
-function gEd(i,c,v){EXL[i][c]=v.trim();$('gmsg').textContent='Unsaved changes - press the save button.'}
-async function saveIM(rows){const out=rows.map(r=>({Unique:S(r.UNIQUE)||[r.DIVISION,r.SECTION,r.DEPT,r.BRAND].map(S).join('-'),Division:S(r.DIVISION),Section:S(r.SECTION),Dept:S(r.DEPT),Brand:S(r.BRAND),'Rev Sec':S(r['REV SEC']),'Rev Dept':S(r['REV DEPT']),'Rev Brand':S(r['REV BRAND']),Merchandiser:S(r.MERCHANDISER),'WH Head':S(r['WH HEAD'])})),
- wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(out),'Item Master');const buf=XLSX.write(wb,{type:'array',bookType:'xlsx'});
- try{if(H&&await H.requestPermission({mode:'readwrite'})==='granted'){for await(const [n,e] of H.entries()){if(e.kind==='directory'&&kind(n)==='im'){const w=await(await e.getFileHandle('Groupings_updated.xlsx',{create:true})).createWritable();await w.write(buf);await w.close();return 'Saved in your Drive folder: '+n+'/Groupings_updated.xlsx'}}}}catch(e){}
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf]));a.download='Groupings_updated.xlsx';a.click();return 'Downloaded Groupings_updated.xlsx - put it in your Item Master folder in Drive.'}
-async function gSave(){const add=[];NWL.forEach(r=>{const v=GNEW[r.k];if(v&&GC.some(c=>v[c])){const b=r.b;add.push({UNIQUE:[b.div,b.sec,b.dep,b.brand].join('-'),DIVISION:b.div,SECTION:b.sec,DEPT:b.dep,BRAND:b.brand,'REV SEC':'','REV DEPT':'','REV BRAND':'',MERCHANDISER:'','WH HEAD':'',...v})}});
- add.forEach(r=>IMV.set(key(r.DIVISION,r.SECTION,r.DEPT,r.BRAND),r));const rows=[...IMV.values()],msg=await saveIM(rows);RAW.im=rows;GNEW={};build();grpInit();$('gmsg').textContent=`${add.length} new grouping(s) added. ${msg}`}
+function nav(p){['report','grp','sea','acct'].forEach(x=>{$('p-'+x).classList.toggle('hidden',x!==p);$('n-'+x).classList.toggle('active',x===p)});$('ptitle').textContent={report:'Vendor Wise Inward Report',grp:'Groupings',sea:'Season Names',acct:'Account'}[p];if(p==='grp')edInit('g');if(p==='sea')edInit('s');if(p==='acct')acctInit()}
+/* ---------- editors: Groupings + Season Names ---------- */
+let IMV=new Map(),SNV=new Map();const ST={},q2=s=>esc(s).replace(/"/g,'&quot;'),rowKey=r=>key(r.DIVISION,r.SECTION,r.DEPT,r.BRAND);
+const ED={
+ g:{stat:[['DIVISION','Division'],['SECTION','Section'],['DEPT','Dept'],['BRAND','Brand']],ed:[['REV SEC','Rev Sec'],['REV DEPT','Rev Dept'],['REV BRAND','Rev Brand'],['MERCHANDISER','Merchandiser'],['WH HEAD','WH Head']],req:['REV SEC','REV DEPT','MERCHANDISER'],
+  desc:'Stage <b>New</b> = groupings found in your PO / GRC that are not mapped yet. Fill Rev Sec, Rev Dept and Merchandiser, then press <b>Save</b>: the row moves to stage <b>Existing</b> and does not come back as New. Existing rows can be edited the same way.',
+  ex:()=>[...IMV.values()].map(r=>({...r})),nw:()=>agg(BK.filter(b=>!b.mapped),b=>b.ik).map(a=>({DIVISION:a.b.div,SECTION:a.b.sec,DEPT:a.b.dep,BRAND:a.b.brand})),
+  key:rowKey,prep:r=>{r.UNIQUE=[r.DIVISION,r.SECTION,r.DEPT,r.BRAND].join('-');if(!S(r['REV BRAND']))r['REV BRAND']=r.BRAND},
+  out:r=>({Unique:S(r.UNIQUE)||[r.DIVISION,r.SECTION,r.DEPT,r.BRAND].map(S).join('-'),Division:S(r.DIVISION),Section:S(r.SECTION),Dept:S(r.DEPT),Brand:S(r.BRAND),'Rev Sec':S(r['REV SEC']),'Rev Dept':S(r['REV DEPT']),'Rev Brand':S(r['REV BRAND']),Merchandiser:S(r.MERCHANDISER),'WH Head':S(r['WH HEAD'])}),
+  file:'Groupings_updated.xlsx',sheet:'Item Master',apply:rows=>{RAW.im=rows}},
+ s:{stat:[['CODE','Code']],ed:[['SEASON NAME','Season Name'],['YEAR','Year']],req:['SEASON NAME'],
+  desc:'The season code is the first 2 letters of the design number. Stage <b>New</b> = codes found in your PO that have no name yet. Type the season name and year, then press <b>Save</b>: all reports then show the season name instead of the code. Several codes can share one season name.',
+  ex:()=>[...SNV.values()].map(r=>({...r})),nw:()=>agg(BK.filter(b=>b.sc!=='NA'&&!SNV.has(b.sc)),b=>b.sc).map(a=>({CODE:a.k})),
+  key:r=>S(r.CODE).toUpperCase(),prep:r=>{r.CODE=S(r.CODE).toUpperCase()},
+  out:r=>({Code:S(r.CODE),'Season Name':S(r['SEASON NAME']),Year:S(r.YEAR)}),file:'Season_names.xlsx',sheet:'Seasons',apply:rows=>{RAW.sn=rows;try{localStorage.setItem('otto_sn',JSON.stringify(rows))}catch(e){}}}};
+const edHtml=p=>`<p style="font-size:13px;color:var(--muted)" id="${p}-d"></p><div class="tabs" id="${p}-c"></div><div class="sec-title"><span id="${p}-h"></span><small>Editable</small></div>
+<div class="filters inline" style="margin-bottom:8px"><input id="${p}-q" placeholder="Search..." oninput="edDraw('${p}')" style="min-width:220px"><button class="btn" onclick="edExp('${p}')">Export</button><label class="btn">Import<input type="file" accept=".xlsx,.xls" style="display:none" onchange="edImp('${p}',event)"></label><button class="btn" onclick="edInit('${p}')">Reset my edits</button><button class="btn primary" onclick="edSave('${p}')">Save</button><span id="${p}-m" style="font-size:13px"></span></div><div id="${p}-dl"></div><div id="t-${p}"></div>`;
+function edInit(p){const c=ED[p];if(!BK.length){$(p+'-m').textContent='Load the data first.';return}
+ ST[p]={stage:ST[p]?ST[p].stage:'nw',ex:c.ex(),nw:c.nw()};if(!ST[p].nw.length)ST[p].stage='ex';$(p+'-d').innerHTML=c.desc;$(p+'-m').textContent='';edDraw(p)}
+function edDraw(p){const c=ED[p],s=ST[p];if(!s)return;
+ $(p+'-c').innerHTML=`<button class="btn ${s.stage==='nw'?'on':''}" onclick="ST.${p}.stage='nw';edDraw('${p}')">New (${s.nw.length})</button><button class="btn ${s.stage==='ex'?'on':''}" onclick="ST.${p}.stage='ex';edDraw('${p}')">Existing (${s.ex.length})</button>`;
+ $(p+'-h').textContent='Stage: '+(s.stage==='nw'?'New':'Existing');
+ const list=s.stage==='nw'?s.nw:s.ex,q=S($(p+'-q').value).toLowerCase(),pill=s.stage==='nw'?'<span class="pill warn">New</span>':'<span class="pill good">Existing</span>',dl=f=>`dl-${p}-${f.replace(/ /g,'_')}`;
+ $(p+'-dl').innerHTML=c.ed.map(([f])=>`<datalist id="${dl(f)}">${[...new Set([...s.ex,...s.nw].map(r=>S(r[f])).filter(Boolean))].sort().map(x=>`<option value="${q2(x)}">`).join('')}</datalist>`).join('');
+ const rows=list.map((r,i)=>({r,i})).filter(x=>!q||Object.values(x.r).join(' ').toLowerCase().includes(q));
+ tbl(p,[{h:'Stage',f:()=>pill},...c.stat.map(([f,h])=>({h,f:x=>esc(x.r[f])})),...c.ed.map(([f,h])=>({h,f:x=>`<input class="in" list="${dl(f)}" value="${q2(S(x.r[f]))}" onchange="edSet('${p}',${x.i},'${f}',this.value)">`}))],rows,15);
+ if(!rows.length)$('t-'+p).innerHTML='<p style="color:var(--muted)">'+(s.stage==='nw'?'Nothing new - everything is mapped.':'No rows.')+'</p>'}
+function edSet(p,i,f,v){const s=ST[p];(s.stage==='nw'?s.nw:s.ex)[i][f]=v.trim();$(p+'-m').textContent='Unsaved changes - press Save.'}
+async function saveFile(name,sheet,out){const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(out),sheet);const buf=XLSX.write(wb,{type:'array',bookType:'xlsx'});
+ try{if(H&&await H.requestPermission({mode:'readwrite'})==='granted'){for await(const [n,e] of H.entries()){if(e.kind==='directory'&&kind(n)==='im'){const w=await(await e.getFileHandle(name,{create:true})).createWritable();await w.write(buf);await w.close();return 'Saved in your Drive folder: '+n+'/'+name}}}}catch(e){}
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf]));a.download=name;a.click();return 'Downloaded '+name+' - put it in your Item Master folder in Drive.'}
+async function edSave(p){const c=ED[p],s=ST[p];if(!s)return;let mv=0;
+ s.nw=s.nw.filter(r=>{if(c.req.every(f=>S(r[f]))){c.prep(r);s.ex.push(r);mv++;return false}return true});
+ const msg=await saveFile(c.file,c.sheet,s.ex.map(c.out));c.apply(s.ex);build();edInit(p);$(p+'-m').textContent=`${mv} moved to Existing. ${msg}`}
+function edExp(p){const c=ED[p],wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(ST[p].ex.map(c.out)),c.sheet);XLSX.writeFile(wb,c.file)}
+async function edImp(p,e){const c=ED[p],s=ST[p],rows=await readWB(await e.target.files[0].arrayBuffer());e.target.value='';let n=0;
+ rows.forEach(r=>{const k=c.key(r);if(!k||k==='---')return;const i=s.ex.findIndex(x=>c.key(x)===k);if(i>=0)s.ex[i]=r;else s.ex.push(r);s.nw=s.nw.filter(x=>c.key(x)!==k);n++});edDraw(p);$(p+'-m').textContent=`${n} row(s) imported. Press Save to keep them.`}
+function badges(){$('bg-grp').textContent=agg(BK.filter(b=>!b.mapped),b=>b.ik).length||'';$('bg-sea').textContent=agg(BK.filter(b=>b.sc!=='NA'&&!SNV.has(b.sc)),b=>b.sc).length||''}
+$('p-grp').innerHTML=edHtml('g');$('p-sea').innerHTML=edHtml('s');
 boot();
 </script></body></html>
