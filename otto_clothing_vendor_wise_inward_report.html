@@ -1,0 +1,824 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PO vs GRC Sourcing Report</title>
+<style>/* C&B Theme - taken from the "Factory Production Status" report (Otto Clothing / C&B Consulting & Beyond) */
+:root {
+  --brand: #f8a51a;        /* orange: rules, table headers, active marks */
+  --brand-deep: #b07d18;   /* orange text on light backgrounds */
+  --brand-soft: #fff3dc;   /* beige: totals, highlights */
+  --ink: #0b2014;          /* dark green-black: text, group rows */
+  --bg: #fafafa; --card: #fff; --text: var(--ink); --muted: #5f6b7a; --line: #dce2ea; --line-soft: #eceeef;
+  --band: #e6f0e9;         /* light green: info bar, subtotal rows, active nav */
+  --accent: var(--ink); --accent-soft: var(--band);
+  --good: #2e7d4f; --good-soft: #e6f0e9; --bad: #c8463b; --bad-soft: #fbe4e1; --warn: #b07d18; --warn-soft: #fff3dc;
+  --font: Cambria, Georgia, "Times New Roman", serif; --font-black: Cambria, Georgia, "Times New Roman", serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 14px/1.45 var(--font); color: var(--text); background: var(--bg); display: flex; min-height: 1024px; }
+button, select, input { font: inherit; }
+
+#sidebar { width: 210px; background: #fff; border-right: 1px solid var(--line); padding: 8px; flex-shrink: 0; position: sticky; top: 0; height: 1024px; transition: width .15s; z-index: 40; }
+#sidebar.collapsed { width: 60px; }
+#sidebar.collapsed .nav-btn span:not(.badge), #sidebar.collapsed .badge { display: none; }
+.nav-btn { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px; border: 0; background: none; border-radius: 8px; cursor: pointer; color: var(--muted); position: relative; white-space: nowrap; }
+.nav-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+.nav-btn:hover { background: var(--bg); color: var(--ink); }
+.nav-btn.active { background: var(--band); color: var(--ink); font-weight: 600; box-shadow: inset 3px 0 0 var(--brand); }
+#toggle { margin-bottom: 8px; }
+.badge { background: var(--bad); color: #fff; font-size: 11px; padding: 0 6px; border-radius: 9px; margin-left: auto; line-height: 1.4; }
+.badge:empty { display: none; }
+
+/* Collapsed sidebar hover tooltip popup */
+#sidebar.collapsed .nav-btn[data-tip]:hover::after {
+  content: attr(data-tip);
+  position: absolute;
+  left: calc(100% + 10px);
+  top: 50%;
+  transform: translateY(-50%);
+  background: var(--ink);
+  color: #fff;
+  padding: 5px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  z-index: 95;
+  box-shadow: 0 4px 12px rgba(11, 32, 20, .2);
+  pointer-events: none;
+}
+#sidebar.collapsed .nav-btn[data-tip]:hover::before {
+  content: "";
+  position: absolute;
+  left: calc(100% + 4px);
+  top: 50%;
+  transform: translateY(-50%);
+  border: 6px solid transparent;
+  border-right-color: var(--ink);
+  z-index: 95;
+  pointer-events: none;
+}
+/* Small dot indicator on collapsed nav button when badge is non-empty */
+#sidebar.collapsed .nav-btn.has-badge::before {
+  content: "";
+  position: absolute;
+  top: 7px;
+  right: 8px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--bad);
+}
+
+main { flex: 1; min-width: 0; padding: 12px 24px 40px; }
+
+/* masthead: logo - company name - consultant logo, orange rule */
+.masthead { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; padding-bottom: 8px; border-bottom: 3px solid var(--brand); }
+.masthead .logo-l { height: 56px; justify-self: start; }
+.masthead .logo-r { height: 38px; justify-self: end; border-radius: 4px; }
+.masthead .company { font: 700 26px/1.1 var(--font-black); color: var(--ink); margin: 0; text-align: center; }
+.report-title { text-align: center; font-size: 19px; font-weight: 700; margin: 12px 0 8px; }
+
+/* light-green info bar that holds the filters */
+header { background: var(--band); border-radius: 6px; padding: 8px 12px; margin-bottom: 6px; }
+.filters { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+.filters.inline { margin-bottom: 12px; align-items: flex-end; gap: 10px; }
+.filters label { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--ink); }
+.filters.inline label { flex-direction: column; align-items: flex-start; gap: 2px; font-size: 12px; font-weight: 400; color: var(--muted); }
+.filters select, .filters input, .tbl-tools input, .tbl-tools select { padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--ink); min-width: 120px; font-weight: 400; }
+.compare { text-align: center; font-size: 12px; color: var(--muted); margin: 0 0 12px; }
+.link { border: 0; background: none; color: var(--ink); text-decoration: underline; cursor: pointer; padding: 6px; }
+.btn { border: 1px solid var(--line); background: #fff; border-radius: 6px; padding: 6px 12px; cursor: pointer; color: var(--ink); }
+.btn.primary { background: var(--brand); color: var(--ink); border-color: var(--brand); font-weight: 600; }
+.status { padding: 8px 12px; border-radius: 8px; background: var(--warn-soft); color: var(--warn); margin-bottom: 12px; }
+.status:empty { display: none; }
+.status.error { background: var(--bad-soft); color: var(--bad); }
+.hidden { display: none !important; }
+
+/* section title: bold, orange underline, small note on the right */
+h1 { font-size: 20px; margin: 0; }
+h2 { font-size: 15px; font-weight: 700; margin: 0 0 10px; }
+h3 { font-size: 14px; margin: 0 0 6px; }
+.sec-title { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; font-size: 15px; font-weight: 700; padding-bottom: 4px; border-bottom: 2px solid var(--brand); margin: 18px 0 10px; }
+.sec-title small { font-size: 11px; font-weight: 400; color: var(--muted); }
+
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin-bottom: 16px; }
+.card > h2:first-child { padding-bottom: 5px; border-bottom: 2px solid var(--brand); }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.tile { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px 12px; }
+.tile .k { font-size: 12.5px; font-weight: 600; color: var(--ink); }
+.tile .v { font: 700 26px/1.25 var(--font-black); color: var(--ink); margin-top: 4px; }
+.tile .s { font-size: 11.5px; color: var(--muted); }
+.up { color: var(--good); } .down { color: var(--bad); }
+.crumbs { margin-bottom: 10px; font-size: 13px; color: var(--muted); }
+.crumbs a { color: var(--ink); text-decoration: underline; cursor: pointer; }
+.note { color: var(--muted); font-size: 13px; margin: 0 0 12px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.chip { border: 1px solid var(--line); border-radius: 16px; padding: 4px 12px; font-size: 12px; background: #fff; cursor: pointer; }
+.chip.on { background: var(--brand-soft); border-color: var(--brand); color: var(--ink); }
+
+/* tables: orange header, light rows, green subtotal, dark group row, beige total */
+.tbl-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
+.tbl-tools .grow { flex: 1; }
+.tbl-wrap { overflow-x: auto; border-radius: 8px; border: 1px solid var(--line); }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 7px 8px; border-bottom: 1px solid var(--line-soft); text-align: left; white-space: nowrap; }
+th { font-size: 12px; color: var(--ink); font-weight: 700; background: var(--brand); cursor: pointer; user-select: none; vertical-align: bottom; }
+th.num, td.num { text-align: right; }
+td.num { font-variant-numeric: tabular-nums; }
+tr.click { cursor: pointer; }
+tr.click:hover td { background: var(--brand-soft); }
+tr.sub td { background: var(--band); white-space: normal; }
+tr.group td { background: var(--ink); color: #fff; font-weight: 700; }
+tr.total td { background: var(--brand-soft); font-weight: 700; }
+.pill { display: inline-block; padding: 1px 9px; border-radius: 10px; font-size: 12px; font-weight: 600; }
+.pill.good { background: var(--good-soft); color: var(--good); }
+.pill.bad { background: var(--bad-soft); color: var(--bad); }
+.pill.warn { background: var(--warn-soft); color: var(--warn); }
+.pill.muted { background: #f2f2f2; color: var(--muted); }
+.bar { height: 6px; background: #edf0f4; border-radius: 3px; min-width: 60px; }
+.bar i { display: block; height: 100%; border-radius: 3px; background: var(--brand); }
+
+.pager { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-top: 10px; font-size: 13px; color: var(--muted); }
+.pager .info { margin-right: auto; }
+.pager button { border: 1px solid var(--line); background: #fff; border-radius: 6px; padding: 3px 10px; cursor: pointer; color: var(--ink); }
+.pager button.on { background: var(--brand); color: var(--ink); border-color: var(--brand); font-weight: 700; }
+.pager button:disabled { opacity: .4; cursor: default; }
+.empty { color: var(--muted); padding: 16px 0; }
+dl.kv { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; }
+dl.kv dt { color: var(--muted); }
+dl.kv dd { margin: 0; }
+
+/* charts - validated palette */
+:root { --s1: #e08a00; --s2: #3a8a5c; --s3: #1f4f8f; --st-good: #2e7d4f; --st-crit: #c8463b; --st-none: #ced2d0; --grid: #edf0f4; --axis: #c6cad0; }
+.sub { color: var(--muted); font-size: 12px; margin: -4px 0 10px; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 0 16px; }
+.viz-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; min-height: 22px; }
+.viz-legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--muted); }
+.viz-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.viz-legend i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+.viz-toggle { border: 0; background: none; color: var(--ink); text-decoration: underline; font-size: 12px; cursor: pointer; padding: 2px 4px; }
+.viz-svg { display: block; overflow: visible; }
+.viz-grid { stroke: var(--grid); stroke-width: 1; }
+.viz-axis { stroke: var(--axis); stroke-width: 1; }
+.viz-ref { stroke: var(--ink); stroke-width: 1; stroke-dasharray: 0; opacity: .5; }
+.viz-tick { fill: var(--muted); font-size: 11px; }
+.viz-cat { fill: var(--ink); font-size: 12px; }
+.viz-val { fill: var(--ink); font-size: 11px; font-weight: 600; }
+.viz-hit:hover { fill: rgba(248, 165, 26, .08); }
+g:hover > .viz-mark { filter: brightness(1.08); }
+.viz-tip { position: fixed; display: none; z-index: 50; background: #fff; border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 6px 20px rgba(11, 32, 20, .12); padding: 8px 10px; font-size: 12px; pointer-events: none; min-width: 140px; }
+.viz-tip-h { color: var(--muted); margin-bottom: 4px; }
+.viz-tip-row { display: flex; align-items: center; gap: 8px; }
+.viz-tip-row i { width: 12px; height: 2px; border-radius: 1px; }
+.viz-tip-row b { color: var(--ink); }
+.viz-tip-row span { color: var(--muted); }
+.viz-table { font-size: 12px; }
+.viz-table td, .viz-table th { padding: 4px 8px; }
+
+@media (max-width: 900px) { .grid2 { grid-template-columns: 1fr; } }
+@media (max-width: 700px) {
+  main { padding: 10px 16px 32px; }
+  .masthead .logo-l { height: 40px; } .masthead .logo-r { height: 26px; } .masthead .company { font-size: 18px; }
+  .filters select, .filters input { min-width: 110px; }
+}
+@media print {
+  #sidebar, .tbl-tools, .pager, .viz-toggle, #clearFilters { display: none !important; }
+  body { background: #fff; } main { padding: 0; } .card, .tile { break-inside: avoid; }
+}
+
+/* ---- app extras ---- */
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 12px}
+.tabs .btn.on{background:var(--brand);border-color:var(--brand);font-weight:700}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
+.view{display:none}.view.on{display:block}
+.sec-title{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid var(--brand);margin:14px 0 8px;font-weight:700;font-size:15px}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.drop{border:2px dashed var(--line);border-radius:10px;padding:14px;background:#fff;margin:10px 0}
+.hidden{display:none!important}
+@page{size:A4 landscape;margin:7mm}
+@media print{
+ body.print-summary .view{display:none!important}
+ body.print-summary #v-summary{display:block!important}
+ body.print-summary .tabs,body.print-summary .tools,body.print-summary .drop{display:none!important}
+ body.print-summary{font-size:11px}
+ body.print-summary .tile .v{font-size:19px}
+ body.print-summary th,body.print-summary td{padding:2px 6px}
+ body.print-summary .masthead .logo-l{height:40px}
+ *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+
+/* dropdown with search (looks like a normal select) */
+.fl{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--ink)}
+.dd{position:relative;display:inline-block;font-weight:400}
+.ddb{min-width:150px;max-width:260px;text-align:left;padding:5px 24px 5px 8px;border:1px solid var(--line);border-radius:6px;background:#fff;cursor:pointer;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;position:relative;font:inherit}
+.ddb::after{content:'\25BE';position:absolute;right:8px;top:50%;transform:translateY(-50%)}
+.ddp{display:none;position:absolute;top:100%;left:0;z-index:60;min-width:100%;width:max-content;max-width:360px;background:#fff;border:1px solid var(--line);border-radius:6px;box-shadow:0 6px 18px rgba(11,32,20,.15);margin-top:2px}
+.ddp.on{display:block}
+.dds{width:calc(100% - 12px);margin:6px;box-sizing:border-box;min-width:0!important}
+.ddl{max-height:260px;overflow:auto}
+.ddl div{padding:5px 10px;cursor:pointer;white-space:nowrap;color:var(--ink)}
+.ddl div:hover{background:var(--brand-soft)}
+.ddl .all{color:var(--muted);border-bottom:1px solid var(--line)}
+#cmpbar{margin:6px 0 4px;padding:6px 12px;border:1px solid var(--line);border-radius:6px;background:#fff}
+
+/* login */
+#login{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:100}
+.lbox{width:340px;max-width:92vw;background:#fff;border:1px solid var(--line);border-radius:10px;padding:20px}
+.lbox label{display:block;margin:10px 0;font-size:13px;font-weight:600}
+.lbox input{width:100%;box-sizing:border-box;margin-top:4px;padding:7px 9px;border:1px solid var(--line);border-radius:6px}
+.lbox .btn{width:100%;margin-top:6px}
+
+/* download popup + account */
+#dlp{position:fixed;inset:0;background:rgba(11,32,20,.35);display:flex;align-items:center;justify-content:center;z-index:90}
+#dlb{max-height:563px;overflow:auto}
+.in{width:100%;box-sizing:border-box;padding:6px 9px;border:1px solid var(--line);border-radius:6px;margin-top:3px}
+.acc label.l{display:block;margin:8px 0;font-size:13px;font-weight:600}
+
+/* sidebar layout, download menu, groupings & seasons */
+#app{display:flex;flex:1;min-width:0}
+.dmh{padding:8px 14px 4px;font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--muted)}
+.dmi{display:flex;justify-content:space-between;align-items:center;gap:18px;width:100%;border:0;background:none;padding:9px 14px;cursor:pointer;font:inherit;color:var(--ink)}
+.dmi:hover:not(:disabled){background:var(--band)}.dmi:disabled{opacity:.4;cursor:not-allowed}.dmi small{color:var(--muted)}
+tr.gnew td{background:var(--warn-soft)}tr.gnew td:first-child{box-shadow:inset 3px 0 0 var(--brand)}
+td .in{min-width:120px;margin:0}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js" onerror="var s=document.createElement(&#39;script&#39;);s.src=&#39;https://cdnjs.cloudflare.com/ajax/libs/pptxgenjs/3.12.0/pptxgen.bundle.js&#39;;document.head.appendChild(s)"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js" onerror="var s=document.createElement(&#39;script&#39;);s.src=&#39;https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js&#39;;document.head.appendChild(s)"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js" onerror="var s=document.createElement(&#39;script&#39;);s.src=&#39;https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js&#39;;document.head.appendChild(s)"></script>
+</head><body>
+<div id="login" class="hidden"><div class="lbox">
+<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid var(--brand);padding-bottom:8px"><img src="img/otto-logo.png" style="height:40px" alt="OTTO"><img src="img/cb-logo.jpg" style="height:28px" alt="C&amp;B"></div>
+<div style="text-align:center;font:700 17px Cambria,Georgia,serif;margin:12px 0 4px">Otto Clothing Pvt Ltd</div>
+<div style="text-align:center;color:var(--muted);font-size:12px">Vendor Wise Inward Report - Sign in</div>
+<label>User ID<input id="lid" autocomplete="username"></label>
+<label>Password<input id="lpw" type="password" autocomplete="current-password" onkeydown="if(event.key===&#39;Enter&#39;)doLogin()"></label>
+<button class="btn primary" onclick="doLogin()">Sign in</button>
+<div id="lerr" class="status error" style="margin-top:10px"></div>
+</div></div>
+
+<div id="dlp" class="hidden"><div class="lbox" style="width:430px">
+<h2 id="dlt" style="margin:0 0 10px;border-bottom:2px solid var(--brand);padding-bottom:6px;font-size:15px"></h2>
+<div id="dlb"></div>
+<div style="display:flex;gap:8px;margin-top:14px;justify-content:flex-end"><button class="btn" style="width:auto" onclick="dlClose()">Cancel</button><button class="btn primary" style="width:auto" onclick="dlGo()">Download</button></div>
+</div></div>
+
+<div id="app" class="hidden">
+<aside id="sidebar">
+<button class="nav-btn" id="toggle" data-tip="Menu" onclick="$(&#39;sidebar&#39;).classList.toggle(&#39;collapsed&#39;)"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"></path></svg><span>Menu</span></button>
+<button class="nav-btn active" id="n-report" data-tip="Report" onclick="nav(&#39;report&#39;)"><svg viewBox="0 0 24 24"><path d="M3 3v18h18M7 15l4-4 3 3 5-6"></path></svg><span>Report</span></button>
+<button class="nav-btn" id="n-grp" data-tip="Groupings" onclick="nav(&#39;grp&#39;)"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h16"></path></svg><span>Groupings</span><span class="badge" id="b-grp"></span></button>
+<button class="nav-btn" id="n-sea" data-tip="Seasons" onclick="nav(&#39;sea&#39;)"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"></rect><path d="M16 2v4M8 2v4M3 10h18"></path></svg><span>Seasons</span><span class="badge" id="b-sea"></span></button>
+<button class="nav-btn" id="n-acct" data-tip="Account" onclick="nav(&#39;acct&#39;)"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4 4-6 8-6s8 2 8 6"></path></svg><span>Account</span></button>
+</aside>
+
+<main>
+<div class="masthead"><img class="logo-l" src="img/otto-logo.png" alt="OTTO"><h1 class="company">Otto Clothing Pvt Ltd</h1><img class="logo-r" src="img/cb-logo.jpg" alt="C&amp;B"></div>
+<div class="report-title" id="ptitle">Vendor Wise Inward Report</div>
+
+<div id="p-report">
+<header><div class="filters">
+<div class="fl"><span>Season</span><div class="dd" id="fSeason"></div></div>
+<div class="fl"><span>Vendor</span><div class="dd" id="fVendor"></div></div>
+<div class="fl"><span>Merchandiser</span><div class="dd" id="fMer"></div></div>
+<div class="fl"><span>WH Head</span><div class="dd" id="fWh"></div></div>
+<div class="fl"><span>Department</span><div class="dd" id="fDep"></div></div>
+<div class="fl"><span>Brand</span><div class="dd" id="fBrand"></div></div>
+<div class="fl"><span>Compare with</span><div class="dd" id="cB"></div></div><span id="cA" style="display:none"></span>
+<button class="btn" id="clearFilters" onclick="clr()">Clear</button>
+</div><div id="info" style="font-size:13px;margin-top:6px"></div><div id="who" style="font-size:12px;text-align:right"></div></header>
+<p class="compare" id="cmp"></p>
+<div id="status" class="status"></div>
+<details id="up" class="drop"><summary><b>Files</b> – use <b>📁 Choose Drive folder</b> (sub-folders PO, Item, GRC), or upload files manually here (several files allowed)</summary>
+<p><label>Item Master <input type="file" multiple accept=".xlsx,.xls" data-k="im"></label>  
+<label>PO <input type="file" multiple accept=".xlsx,.xls" data-k="po"></label>  
+<label>GRC <input type="file" multiple accept=".xlsx,.xls" data-k="grc"></label></p></details>
+<div class="tabs" id="tabs"></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"><div class="tools">
+<button class="btn primary" onclick="pickFolder()">📁 Choose Drive folder</button><button class="btn" onclick="refresh()">⟳ Refresh data</button>
+<div class="dd dl" id="dlm"><button class="btn primary" onclick="dlMenu(event)">⬇ Download</button><div class="ddp" id="dlmp" style="width:310px;left:auto;right:0">
+<div class="dmh">THIS SEASON</div>
+<button class="dmi" onclick="dlStart(&#39;xls&#39;,0)"><b>Excel</b><small>choose reports</small></button><button class="dmi" onclick="dlStart(&#39;pdf&#39;,0)"><b>PDF</b><small>2-page summary</small></button><button class="dmi" onclick="dlStart(&#39;ppt&#39;,0)"><b>PowerPoint</b><small>choose reports</small></button>
+<div class="dmh">COMPARISON <span id="dmhint" style="font-weight:400;letter-spacing:0"></span></div>
+<button class="dmi cmpb" onclick="dlStart(&#39;xls&#39;,1)"><b>Excel</b><small>season vs season</small></button><button class="dmi cmpb" onclick="dlStart(&#39;pdf&#39;,1)"><b>PDF</b><small>comparison pages</small></button><button class="dmi cmpb" onclick="dlStart(&#39;ppt&#39;,1)"><b>PowerPoint</b><small>comparison slides</small></button>
+</div></div></div></div>
+
+<section class="view" id="v-summary"><div class="tiles" id="tiles"></div>
+<div class="sec-title">Vendor wise <small>Top 12 by ordered qty</small></div><div id="t-sv"></div>
+<div class="sec-title">Department wise <small>Top 8 by ordered qty</small></div><div id="t-sd"></div>
+<p class="note" style="font-size:11px;color:var(--muted)">Received = GRC receive − return, matched on ORDER_NO. Current run rate = last 7 days ÷ 7. Overdue = pending qty of orders past PO Valid To. On-time = received on/before Valid To. GRC has no design no., so an order&#39;s receipts are split across its season/department lines in proportion to ordered qty.</p></section>
+<section class="view" id="v-vendor"><div class="sec-title">Vendor wise – all vendors</div><div id="t-v"></div></section>
+<section class="view" id="v-dept"><div class="sec-title">Department wise → Vendor</div><div id="t-dv"></div>
+<div class="sec-title">Section wise</div><div id="t-sec"></div><div class="sec-title">Brand wise</div><div id="t-br"></div></section>
+<section class="view" id="v-mer"><div class="sec-title">Merchandiser → Vendor</div><div id="t-mv"></div>
+<div class="sec-title">WH Head wise</div><div id="t-wh"></div></section>
+<section class="view" id="v-cmp"><div class="sec-title">Season comparison <small>Season filter = A, &#34;Compare with&#34; = B. Change = A − B</small></div>
+<p class="note" id="cSeasons" style="font-size:12px;color:var(--muted)"></p>
+<div class="sec-title">Vendor wise</div><div id="t-cv"></div><div class="sec-title">Department wise</div><div id="t-cd"></div></section>
+<section class="view" id="v-ord"><div class="sec-title">Order wise <small><input id="q" placeholder="Search order / vendor / season" oninput="PG.o=1;render()" style="padding:4px 8px;border:1px solid var(--line);border-radius:6px"></small></div><div id="t-o"></div></section>
+<section class="view" id="v-unm"><div class="sec-title">Not in Item Master <small>Add these to Item_master.xlsx, then refresh</small></div>
+<p><button class="btn primary" onclick="unmXls()">Download for Item Master</button></p><div id="t-u"></div></section>
+</div>
+
+<section class="page hidden" id="p-grp"><div id="gdl"></div>
+<div class="sec-title">New groupings <small id="gcount"></small></div>
+<p style="font-size:12px;color:var(--muted)">Items found in PO / GRC that are not in your Item Master yet. Fill the 5 columns (type, or pick from the list), then press Save. They are added to the existing groupings.</p>
+<div id="t-gnew"></div>
+<p><button class="btn primary" onclick="gSave()">Add to existing groupings &amp; save</button> <span id="gmsg" style="margin-left:10px;font-size:13px"></span></p>
+<div class="sec-title">Existing groupings <small><input id="gq" placeholder="Search groupings" oninput="GQ=this.value;grpEx()" style="padding:4px 8px;border:1px solid var(--line);border-radius:6px"></small></div>
+<p style="font-size:12px;color:var(--muted)">Edit any Rev Sec / Rev Dept / Rev Brand / Merchandiser / WH Head and press the same save button.</p>
+<div id="t-gex"></div></section>
+
+<section class="page hidden" id="p-sea"><div id="sdl"></div>
+<div class="sec-title">New season codes <small id="scount"></small></div>
+<p style="font-size:12px;color:var(--muted)">Season codes found in POs that do not have a Season Name yet. Enter the Season and Year (or custom Season Name) and press Save. Only the Season Name will appear across the report.</p>
+<div id="t-snew"></div>
+<p><button class="btn primary" onclick="sSave()">Save season mappings</button> <span id="smsg" style="margin-left:10px;font-size:13px"></span></p>
+<div class="sec-title">Existing season mappings <small><input id="sq" placeholder="Search season code / name" oninput="SQ=this.value;seaEx()" style="padding:4px 8px;border:1px solid var(--line);border-radius:6px"></small></div>
+<p style="font-size:12px;color:var(--muted)">Edit any Season, Year, or Season Name and press Save to update the report.</p>
+<div id="t-sex"></div></section>
+
+<section class="page acc hidden" id="p-acct"><div class="sec-title">Account</div>
+<div class="card" style="max-width:440px"><h2>Change password</h2>
+<label class="l">Current password<input type="password" class="in" id="pwc" autocomplete="current-password"></label>
+<label class="l">New password (min 6 characters)<input type="password" class="in" id="pwn" autocomplete="new-password"></label>
+<label class="l">Confirm new password<input type="password" class="in" id="pwf" autocomplete="new-password"></label>
+<button class="btn primary" onclick="chgPw()">Change password</button><div id="pwm" class="status" style="margin-top:10px"></div></div>
+<div id="adm" class="hidden"><div class="sec-title">User access <small>Admin only</small></div>
+<div class="card"><h2>Add or replace a user</h2>
+<div class="filters inline"><label>User ID<input id="nid"></label><label>Name<input id="nname"></label><label>Password (min 6)<input id="npw"></label></div>
+<p><label class="fl"><input type="checkbox" id="nadm" style="min-width:0"> Admin (all reports, all data, can manage users)</label></p>
+<p><b>Reports this user can open</b><br><span id="admTabs"></span></p>
+<p><label class="fl"><input type="checkbox" id="ndl" checked style="min-width:0"> Allow Excel / PDF / PPT download</label></p>
+<p><b>Data limit (optional)</b> - exact names as shown in the report, several separated by ;</p>
+<div class="filters inline"><label>Merchandiser<input id="nsm"></label><label>Vendor<input id="nsv"></label><label>Department<input id="nsd"></label><label>WH Head<input id="nsw"></label><label>Brand<input id="nsb"></label></div>
+<button class="btn primary" onclick="admAdd()">Add user</button> <span id="admm" style="margin-left:10px;font-size:13px"></span></div>
+<div id="admList" style="margin-top:12px"></div>
+<p><button class="btn primary" onclick="admDl()">Download users.json</button>   <label class="btn">Import password-change files <input type="file" multiple accept=".json" style="display:none" onchange="admImp(event)"></label></p>
+<p class="note" style="font-size:12px;color:var(--muted)">New users work immediately on this browser. To share across other computers, download users.json and upload it to GitHub.</p></div></section>
+</main></div>
+
+<script>
+const $=id=>document.getElementById(id),S=v=>v==null?'':String(v).trim(),N=v=>{v=parseFloat(String(v).replace(/,/g,''));return isNaN(v)?0:v};
+const fmt=n=>Math.round(n).toLocaleString('en-IN'),pf=x=>x.toFixed(1)+'%',pct=(a,b)=>b>0?a/b*100:0;
+const esc=s=>S(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+function day(v){if(v instanceof Date)return Math.floor((v.getTime()-v.getTimezoneOffset()*6e4+432e5)/864e5);if(typeof v==='number')return Math.floor(v)-25569;if(!v)return null;const d=new Date(v);return isNaN(d)?null:day(d)}
+const dstr=d=>d==null?'-':new Date(d*864e5).toISOString().slice(0,10).split('-').reverse().join('-');
+const key=(a,b,c,d)=>[a,b,c,d].map(S).join('-').toUpperCase();
+const RAW={},TB={},PG={};let BK=[],ORD,maxD=0,F=[],view='summary';const TODAY=day(new Date());
+
+/* ---------- Season Name Mapping ---------- */
+let SEASONS={};
+try{SEASONS=JSON.parse(localStorage.getItem('otto_seasons')||'{}')}catch(e){SEASONS={}}
+const saveSeasonsLocal=()=>{try{localStorage.setItem('otto_seasons',JSON.stringify(SEASONS))}catch(e){}};
+const seasonName=code=>{const c=S(code).toUpperCase();if(!c||c==='NA')return 'NA';const m=SEASONS[c];return(m&&S(m.name))?S(m.name):c};
+
+async function readWB(buf){const wb=XLSX.read(buf,{type:'array',cellDates:true});return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''}).map(r=>{const o={};for(const k in r)o[k.trim().toUpperCase()]=r[k];return o})}
+let H=null,FILEINFO='';
+function mergeRows(parts,kf){const m=new Map();parts.sort((a,b)=>a.lm-b.lm).forEach(p=>{const c=new Map();p.rows.forEach(r=>{const k=kf(r),n=(c.get(k)||0)+1;c.set(k,n);m.set(k+'#'+n,r)})});return[...m.values()]}
+const KF={po:r=>[r.ORDER_NO,r.DESIGN,r['SHADE/COLOUR'],r.SIZE,r['FIT/SLEEVE']].map(S).join('|'),grc:r=>JSON.stringify(Object.values(r)),im:r=>key(r.DIVISION,r.SECTION,r.DEPT,r.BRAND)};
+const setRaw=(k,parts)=>{RAW[k]=mergeRows(parts,KF[k])};
+const idb=(m,k,v)=>new Promise((res,rej)=>{const o=indexedDB.open('otto-report',1);o.onupgradeneeded=()=>o.result.createObjectStore('h');o.onerror=()=>rej(o.error);o.onsuccess=()=>{const s=o.result.transaction('h',m==='get'?'readonly':'readwrite').objectStore('h'),r=m==='get'?s.get(k):s.put(v,k);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}});
+const kind=n=>{n=n.toLowerCase();return n.includes('grc')?'grc':n.includes('item')?'im':(n.startsWith('po')||n.includes('purchase'))?'po':null};
+async function loadDir(h){const parts={im:[],po:[],grc:[]};$('status').textContent='Reading Drive folder…';
+ for await(const [name,e] of h.entries()){if(e.kind!=='directory')continue;const k=kind(name);if(!k)continue;
+  for await(const [fn,fe] of e.entries()){if(fe.kind!=='file'||fn.startsWith('~$')||!/\.xlsx?$/i.test(fn))continue;
+   $('status').textContent='Reading '+name+'/'+fn+' …';const f=await fe.getFile();parts[k].push({lm:f.lastModified,rows:await readWB(await f.arrayBuffer())})}}
+ const miss=['po','im','grc'].filter(k=>!parts[k].length);
+ if(miss.length){$('status').textContent='No Excel files found for: '+miss.join(', ').replace('im','item')+'. The chosen folder must contain sub-folders named PO, Item (e.g. "Item Master") and GRC, each with .xlsx files.';return}
+ for(const k in parts)setRaw(k,parts[k]);FILEINFO=`Files: PO ${parts.po.length} · Item ${parts.im.length} · GRC ${parts.grc.length}`;build()}
+async function pickFolder(){if(!window.showDirectoryPicker){$('status').textContent='Folder access needs Google Chrome or Edge.';return}
+ try{H=await showDirectoryPicker({mode:'read'});await idb('put','root',H);await loadDir(H)}catch(e){if(e.name!=='AbortError')$('status').textContent='Could not read the folder: '+e.message}}
+async function refresh(){if(!H){location.reload();return}try{if(await H.requestPermission({mode:'read'})!=='granted')return;await loadDir(H)}catch(e){$('status').textContent='Could not read the folder: '+e.message}}
+async function autoload(){try{for(const [k,f] of [['im','Item_master'],['po','PO'],['grc','GRC']]){const r=await fetch('data/'+f+'.xlsx?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;setRaw(k,[{lm:0,rows:await readWB(await r.arrayBuffer())}])}build()}
+catch(e){$('status').textContent='Click "📁 Choose Drive folder" to select your data folder (sub-folders PO, Item, GRC), or upload the files under Files.';$('up').open=true}}
+async function start(){if(window.showDirectoryPicker){try{H=await idb('get','root')}catch(e){}}
+ if(H){if(await H.queryPermission({mode:'read'})==='granted'){await loadDir(H);return}$('status').textContent='Click "⟳ Refresh data" to reconnect your Drive folder (Chrome asks for permission).';return}
+ await autoload()}
+document.querySelectorAll('#up input').forEach(i=>i.onchange=async()=>{const ps=[];for(const f of i.files)ps.push({lm:f.lastModified,rows:await readWB(await f.arrayBuffer())});setRaw(i.dataset.k,ps);if(RAW.im&&RAW.po&&RAW.grc)build()});
+
+function combo(id,label,items,onSel){const el=$(id);let cur='',lf=[];
+ el.innerHTML='<button type="button" class="ddb"></button><div class="ddp"><input class="dds" placeholder="Search..." autocomplete="off"><div class="ddl"></div></div>';
+ const b=el.children[0],pn=el.children[1],inp=pn.children[0],ls=pn.children[1],lab=()=>{b.textContent=cur||label;b.title=cur||label};
+ const draw=q=>{lf=items.filter(x=>x.toLowerCase().includes(q.toLowerCase())).slice(0,400);ls.innerHTML=`<div data-i="-1" class="all">${esc(label)}</div>`+lf.map((x,i)=>`<div data-i="${i}">${esc(x)}</div>`).join('')};
+ const close=()=>pn.classList.remove('on'),pick=i=>{cur=i<0?'':lf[i];lab();close();onSel()};
+ b.onclick=e=>{e.stopPropagation();const o=pn.classList.contains('on');document.querySelectorAll('.ddp.on').forEach(x=>x.classList.remove('on'));if(!o){inp.value='';draw('');pn.classList.add('on');inp.focus()}};
+ inp.oninput=()=>draw(inp.value);inp.onclick=e=>e.stopPropagation();inp.onkeydown=e=>{if(e.key==='Enter'&&lf.length)pick(0);if(e.key==='Escape')close()};
+ ls.onclick=e=>{e.stopPropagation();const t=e.target.closest('[data-i]');if(!t)return;const i=parseInt(t.dataset.i);if(!isNaN(i))pick(i)};
+ lab();Object.defineProperty(el,'value',{configurable:true,get:()=>cur,set:v=>{cur=v;lab()}})}
+document.addEventListener('click',()=>document.querySelectorAll('.ddp.on').forEach(x=>x.classList.remove('on')));
+
+function updateBadges(){
+ const unmItems=new Set(BK.filter(b=>!b.mapped).map(b=>b.ik)).size;
+ const unmSea=new Set(BK.filter(b=>b.seasonCode!=='NA'&&!(SEASONS[b.seasonCode]&&S(SEASONS[b.seasonCode].name))).map(b=>b.seasonCode)).size;
+ $('b-grp').textContent=unmItems?unmItems:'';
+ $('n-grp').classList.toggle('has-badge',unmItems>0);
+ $('b-sea').textContent=unmSea?unmSea:'';
+ $('n-sea').classList.toggle('has-badge',unmSea>0);
+}
+
+function build(){
+ const IM=new Map();RAW.im.forEach(r=>IM.set(key(r.DIVISION,r.SECTION,r.DEPT,r.BRAND),r));IMV=IM;
+ BK=[];const ord=new Map();
+ function addB(o,seasonCode,dv,sc,dp,br,q){
+  const ik=key(dv,sc,dp,br),k=seasonCode+'|'+ik,sName=seasonName(seasonCode);
+  let b=o.bk.get(k);
+  if(!b){const m=IM.get(ik),u='Unmapped';b={o,seasonCode,season:sName,ik,div:S(dv),sec:S(sc),dep:S(dp),brand:S(br),mapped:!!m,rsec:m?S(m['REV SEC']):u,rdep:m?S(m['REV DEPT']):u,rbrand:m?S(m['REV BRAND']):u,mer:m?S(m.MERCHANDISER):u,wh:m?S(m['WH HEAD']):u,ord:0,rec:0,gross:0,gdue:0,ret:0,ont:0,l7:0,p7:0,first:null,last:null,share:0,ev:[]};o.bk.set(k,b);BK.push(b)}
+  b.ord+=q;return b}
+ RAW.po.forEach(r=>{const no=S(r.ORDER_NO);if(!no)return;let o=ord.get(no);
+  if(!o){o={no,vendor:S(r.SUPPLIER_NAME),od:day(r.ORDER_DATE),due:null,tot:0,bk:new Map(),noPO:false,ev:[]};ord.set(no,o)}
+  const vd=day(r['VALID TO']);if(vd!=null&&(o.due==null||vd>o.due))o.due=vd;
+  const q=N(r.ORDER_QUANTITY);o.tot+=q;addB(o,S(r.DESIGN).slice(0,2).toUpperCase()||'NA',r.DIVISION,r.SECTION,r.DEPARTMENT,r.BRAND,q)});
+ maxD=0;
+ RAW.grc.forEach(r=>{const no=S(r.ORDER_NO),d=day(r.ENTRY_DATE);if(d==null)return;let q=N(r.ENTRY_QTY);if(/return/i.test(S(r.ENTRYTYPE))&&q>0)q=-q;maxD=Math.max(maxD,d);
+  let o=ord.get(no);
+  if(!o){o={no,vendor:S(r['CUSTOMER NAME']),od:day(r.ORDER_DATE),due:null,tot:0,bk:new Map(),noPO:true,ev:[]};ord.set(no,o)}
+  if(o.noPO)addB(o,'NA',r.DIVISION,r.SECTION,r.DEPARTMENT,r.CATEGORY5,0).ev.push({d,q});else o.ev.push({d,q})});
+ const apply=(b,d,q,due)=>{b.rec+=q;if(q<0)b.ret-=q;else{b.gross+=q;if(due!=null){b.gdue+=q;if(d<=due)b.ont+=q}}
+  if(d>maxD-7)b.l7+=q;else if(d>maxD-14)b.p7+=q;if(b.first==null||d<b.first)b.first=d;if(b.last==null||d>b.last)b.last=d};
+ ord.forEach(o=>{const bs=[...o.bk.values()];
+  if(o.noPO)bs.forEach(b=>b.ev.forEach(e=>apply(b,e.d,e.q,null)));
+  else{bs.forEach(b=>b.share=o.tot>0?b.ord/o.tot:1/bs.length);o.ev.forEach(e=>bs.forEach(b=>apply(b,e.d,e.q*b.share,o.due)))}});
+ ORD=ord;if(U&&!U.admin&&U.scope)BK=BK.filter(scopeOK);
+ const opt=(id,all,arr)=>combo(id,all,[...new Set(arr)].sort(),()=>{for(const k in PG)PG[k]=1;render()});
+ opt('fSeason','All Seasons',BK.map(b=>b.season));opt('fVendor','All Vendors',BK.map(b=>b.o.vendor));opt('fMer','All',BK.map(b=>b.mer));
+ {const sl=[...new Set(BK.map(b=>b.season))].filter(x=>x!=='NA').sort(),go=()=>{for(const k in PG)PG[k]=1;render()};Object.defineProperty($('cA'),'value',{configurable:true,get:()=>$('fSeason').value,set:v=>{}});combo('cB','None (standalone)',sl,go)}
+ opt('fWh','All',BK.map(b=>b.wh));opt('fDep','All',BK.map(b=>b.rdep));opt('fBrand','All',BK.map(b=>b.rbrand));
+ const nopo=[...new Set(BK.filter(b=>b.o.noPO).map(b=>b.o))],unm=new Set(BK.filter(b=>!b.mapped).map(b=>b.ik));
+ const unmSea=new Set(BK.filter(b=>b.seasonCode!=='NA'&&!(SEASONS[b.seasonCode]&&S(SEASONS[b.seasonCode].name))).map(b=>b.seasonCode));
+ const msg=[];
+ if(nopo.length)msg.push(`${nopo.length} GRC orders have no PO in the PO file (possibly older POs) – shown under Season "NA".`);
+ if(unm.size)msg.push(`${unm.size} Division-Section-Dept-Brand combinations are missing in the Item Master – see Groupings or "Not in Item Master".`);
+ if(unmSea.size)msg.push(`${unmSea.size} new Season Code(s) need a Season Name – open Seasons in the menu.`);
+ $('status').innerHTML=msg.join('<br>');
+ updateBadges();
+ render()}
+
+function clr(){['fSeason','fVendor','fMer','fWh','fDep','fBrand'].forEach(id=>$(id).value='');for(const k in PG)PG[k]=1;render()}
+const pass=(b,ss)=>(ss||!$('fSeason').value||b.season===$('fSeason').value)&&(!$('fVendor').value||b.o.vendor===$('fVendor').value)&&(!$('fMer').value||b.mer===$('fMer').value)&&(!$('fWh').value||b.wh===$('fWh').value)&&(!$('fDep').value||b.rdep===$('fDep').value)&&(!$('fBrand').value||b.rbrand===$('fBrand').value);
+
+function agg(list,kf){const m=new Map();list.forEach(b=>{const k=kf(b);let a=m.get(k);if(!a)m.set(k,a={k,b,o:b.o,ord:0,rec:0,ret:0,gross:0,gdue:0,ont:0,l7:0,p7:0,over:0,first:null,last:null,orders:new Set(),seasons:new Set()});
+ a.ord+=b.ord;a.rec+=b.rec;a.ret+=b.ret;a.gross+=b.gross;a.gdue+=b.gdue;a.ont+=b.ont;a.l7+=b.l7;a.p7+=b.p7;
+ if(b.o.due!=null&&b.o.due<TODAY)a.over+=Math.max(0,b.ord-b.rec);
+ if(b.first!=null&&(a.first==null||b.first<a.first))a.first=b.first;if(b.last!=null&&(a.last==null||b.last>a.last))a.last=b.last;a.orders.add(b.o.no);a.seasons.add(b.season)});return[...m.values()]}
+const tot=l=>agg(l,()=>'Total')[0]||{k:'Total',ord:0,rec:0,ret:0,gross:0,gdue:0,ont:0,l7:0,p7:0,over:0,first:null,orders:new Set(),seasons:new Set()};
+const M=a=>{const pend=Math.max(0,a.ord-a.rec),days=a.first==null?0:maxD-a.first+1,cur=a.l7/7;return{pend,fill:pct(a.rec,a.ord),avg:days?a.rec/days:0,cur,tr:a.p7>0?(a.l7-a.p7)/a.p7*100:null,ont:a.gdue>0?a.ont/a.gdue*100:null,eta:cur>0?Math.ceil(pend/cur):null}};
+const arrow=t=>t==null?'':t>=0?` <span style="color:var(--good)">▲${t.toFixed(0)}%</span>`:` <span style="color:var(--bad)">▼${Math.abs(t).toFixed(0)}%</span>`;
+const COLS=(h,nm)=>[{h,f:nm||(r=>esc(r.k))},{h:'Orders',n:1,f:r=>r.orders.size},{h:'Ordered',n:1,f:r=>fmt(r.ord)},{h:'Received',n:1,f:r=>fmt(r.rec)},{h:'Pending',n:1,f:r=>fmt(M(r).pend)},
+ {h:'Fill %',n:1,f:r=>`${pf(M(r).fill)}<div class="bar"><i style="width:${Math.min(100,M(r).fill)}%"></i></div>`},
+ {h:'Overdue',n:1,f:r=>r.over>0?`<span style="color:var(--bad)">${fmt(r.over)}</span>`:'-'},{h:'Returns',n:1,f:r=>r.ret?fmt(r.ret):'-'},
+ {h:'On-time',n:1,f:r=>M(r).ont==null?'-':pf(M(r).ont)},{h:'Avg/day',n:1,f:r=>fmt(M(r).avg)},{h:'Current/day (7d)',n:1,f:r=>fmt(M(r).cur)+arrow(M(r).tr)},{h:'Days to finish',n:1,f:r=>M(r).eta==null?'-':M(r).eta}];
+function tbl(id,cols,rows,size,t){TB[id]={cols,rows,size:size||15,t};PG[id]=Math.min(PG[id]||1,Math.max(1,Math.ceil(rows.length/(size||15))));draw(id)}
+function draw(id){const t=TB[id],p=PG[id],n=Math.max(1,Math.ceil(t.rows.length/t.size)),rs=t.rows.slice((p-1)*t.size,p*t.size);
+ const tr=(r,c)=>`<tr class="${c||r._c||''}">`+t.cols.map(x=>`<td class="${x.n?'num':''}">${x.f(r)}</td>`).join('')+'</tr>';
+ let h='<div class="tbl-wrap"><table><thead><tr>'+t.cols.map(x=>`<th class="${x.n?'num':''}">${x.h}</th>`).join('')+'</tr></thead><tbody>'+rs.map(r=>tr(r)).join('')+(t.t?tr(t.t,'total'):'')+'</tbody></table></div>';
+ if(n>1){h+=`<div class="pager"><span class="info">Page ${p} of ${n} · ${t.rows.length} rows</span><button ${p<2?'disabled':''} onclick="pg('${id}',${p-1})">Previous</button>`;
+  for(let i=Math.max(1,p-2);i<=Math.min(n,p+2);i++)h+=`<button class="${i===p?'on':''}" onclick="pg('${id}',${i})">${i}</button>`;h+=`<button ${p>=n?'disabled':''} onclick="pg('${id}',${p+1})">Next</button></div>`}
+ $('t-'+id).innerHTML=h}
+function pg(id,p){PG[id]=p;draw(id)}
+const byOrd=(a,b)=>b.ord-a.ord||b.rec-a.rec;
+function grouped(id,kf,h){const rows=[];agg(F,kf).sort(byOrd).forEach(g=>{rows.push({...g,_c:'sub',name:'<b>'+esc(g.k)+'</b>'});agg(F.filter(b=>kf(b)===g.k),b=>b.o.vendor).sort(byOrd).forEach(v=>rows.push({...v,name:'&nbsp;&nbsp;&nbsp;'+esc(v.k)}))});tbl(id,COLS(h,r=>r.name),rows,9999,tot(F))}
+
+function render(){try{renderX()}catch(e){$("status").textContent="Error: "+e.message;console.error(e)}}
+function renderX(){
+ if(!BK.length)return;F=BK.filter(pass);const T=tot(F),m=M(T);
+ $('info').innerHTML=`<b>GRC up to:</b> ${dstr(maxD)} &nbsp;|&nbsp; <b>Orders:</b> ${T.orders.size} &nbsp;|&nbsp; <b>Season:</b> ${esc($('fSeason').value)||'All'} &nbsp;|&nbsp; <b>Report date:</b> ${dstr(TODAY)}${FILEINFO?' &nbsp;|&nbsp; '+FILEINFO:''}`;
+ $('cmp').textContent=`Current run rate = last 7 days (${dstr(maxD-6)} to ${dstr(maxD)}) compared with the previous 7 days`;
+ const tile=(k,v,s)=>`<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
+ $('tiles').innerHTML=tile('PO Ordered',fmt(T.ord),T.orders.size+' orders')+tile('Received (net)',fmt(T.rec),'Returns '+fmt(T.ret))+tile('Pending',fmt(m.pend),'Overdue '+fmt(T.over))+tile('Fill %',pf(m.fill),'received ÷ ordered')+
+  tile('On-time %',m.ont==null?'-':pf(m.ont),'vs PO Valid To')+tile('Avg run rate',fmt(m.avg)+' /day','since first GRC')+tile('Current run rate',fmt(m.cur)+' /day',(m.tr==null?'':(m.tr>=0?'▲ +':'▼ ')+m.tr.toFixed(1)+'% vs prev 7d'))+tile('Days to finish',m.eta==null?'-':m.eta,'pending ÷ current rate');
+ const top=(l,kf,n)=>{const a=agg(l,kf).sort(byOrd);if(a.length<=n)return a;const rest=tot(a.slice(n).flatMap(x=>l.filter(b=>kf(b)===x.k)));rest.k='Others ('+(a.length-n)+')';return a.slice(0,n).concat(rest)};
+ tbl('sv',COLS('Vendor'),top(F,b=>b.o.vendor,12),99,T);tbl('sd',COLS('Department'),top(F,b=>b.rdep,8),99,T);
+ tbl('v',COLS('Vendor'),agg(F,b=>b.o.vendor).sort(byOrd),15,T);
+ grouped('dv',b=>b.rdep,'Department / Vendor');tbl('sec',COLS('Section'),agg(F,b=>b.rsec).sort(byOrd),99,T);tbl('br',COLS('Brand'),agg(F,b=>b.rbrand).sort(byOrd),99,T);
+ grouped('mv',b=>b.mer,'Merchandiser / Vendor');tbl('wh',COLS('WH Head'),agg(F,b=>b.wh).sort(byOrd),99,T);
+ const q=$('q').value.toLowerCase(),os=agg(F,b=>b.o.no).filter(r=>!q||(r.k+' '+r.o.vendor+' '+[...r.seasons].join(' ')).toLowerCase().includes(q)).sort((a,b)=>(b.last||0)-(a.last||0));
+ const st=r=>{const p=M(r).pend;return r.o.noPO?'<span class="pill muted">No PO</span>':r.ord>0&&p<=r.ord*.02?'<span class="pill good">Complete</span>':r.over>0?'<span class="pill bad">Overdue</span>':r.rec<=0?'<span class="pill muted">Not started</span>':'<span class="pill warn">In progress</span>'};
+ tbl('o',[{h:'Order No',f:r=>esc(r.k)},{h:'Season',f:r=>esc([...r.seasons].join(', '))},{h:'Vendor',f:r=>esc(r.o.vendor)},{h:'Order date',f:r=>dstr(r.o.od)},{h:'Valid To',f:r=>dstr(r.o.due)},{h:'Ordered',n:1,f:r=>fmt(r.ord)},{h:'Received',n:1,f:r=>fmt(r.rec)},
+  {h:'Pending',n:1,f:r=>fmt(M(r).pend)},{h:'Fill %',n:1,f:r=>pf(M(r).fill)},{h:'Last GRC',f:r=>dstr(r.last)},{h:'Status',f:st}],os,15,T);
+ const un=agg(BK.filter(b=>!b.mapped),b=>b.ik).sort(byOrd);
+ tbl('u',[{h:'Division',f:r=>esc(r.b.div)},{h:'Section',f:r=>esc(r.b.sec)},{h:'Department',f:r=>esc(r.b.dep)},{h:'Brand',f:r=>esc(r.b.brand)},{h:'Orders',n:1,f:r=>r.orders.size},{h:'Ordered',n:1,f:r=>fmt(r.ord)},{h:'Received',n:1,f:r=>fmt(r.rec)}],un,15);
+ cmpRender();show(view)}
+
+const TABS=[['summary','Summary'],['vendor','Vendor wise'],['dept','Department wise'],['mer','Merchandiser / WH'],['cmp','Season compare'],['ord','Order wise'],['unm','Not in Item Master']];
+function show(v){
+ if(!tabOK(v)){const f=TABS.find(t=>tabOK(t[0]));v=f?f[0]:'acct'}
+ view=v;if(v==='acct'){nav('acct');return}
+ document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));
+ $('tabs').innerHTML=TABS.filter(t=>tabOK(t[0])).map(t=>`<button class="btn ${t[0]===v?'on':''}" onclick="show('${t[0]}')">${t[1]}</button>`).join('')}
+
+/* ---------- season compare (by Season Name) ---------- */
+const codes=s=>s.split(',').map(x=>x.trim()).filter(Boolean);
+function cmpRows(kf){const base=BK.filter(b=>pass(b,1)),A=codes($('cA').value),B=codes($('cB').value),
+ a=new Map(agg(base.filter(b=>A.includes(b.season)),kf).map(r=>[r.k,r])),bm=new Map(agg(base.filter(b=>B.includes(b.season)),kf).map(r=>[r.k,r]));
+ const rows=[...new Set([...a.keys(),...bm.keys()])].map(k=>({k,a:a.get(k)||{ord:0,rec:0},b:bm.get(k)||{ord:0,rec:0}})).sort((x,y)=>(y.a.ord+y.b.ord)-(x.a.ord+x.b.ord));
+ const sm=(s,f)=>rows.reduce((t,r)=>t+r[s][f],0);return{rows,t:{k:'Total',a:{ord:sm('a','ord'),rec:sm('a','rec')},b:{ord:sm('b','ord'),rec:sm('b','rec')}}}}
+function cmpRender(){cmpUI();const ss=agg(BK.filter(b=>pass(b,1)&&b.season!=='NA'),b=>b.season).sort(byOrd);
+ $('cSeasons').textContent='Seasons in data (ordered qty): '+ss.map(s=>s.k+' '+fmt(s.ord)).join(' · ');
+ if(!codes($('cA').value).length||!codes($('cB').value).length){$('t-cv').innerHTML='<p class="note">Pick a Season and "Compare with" above.</p>';$('t-cd').innerHTML='';return}
+ const la=codes($('cA').value).join('+'),lb=codes($('cB').value).join('+');
+ const cols=h=>[{h,f:r=>esc(r.k)},{h:`A (${la}) Ordered`,n:1,f:r=>fmt(r.a.ord)},{h:`B (${lb}) Ordered`,n:1,f:r=>fmt(r.b.ord)},
+  {h:'Change',n:1,f:r=>{const d=r.a.ord-r.b.ord;return`<span style="color:var(--${d>=0?'good':'bad'})">${d>=0?'+':''}${fmt(d)}</span>`}},{h:'Change %',n:1,f:r=>r.b.ord>0?pf((r.a.ord-r.b.ord)/r.b.ord*100):'-'},
+  {h:'A Received',n:1,f:r=>fmt(r.a.rec)},{h:'B Received',n:1,f:r=>fmt(r.b.rec)},{h:'A Fill %',n:1,f:r=>pf(pct(r.a.rec,r.a.ord))},{h:'B Fill %',n:1,f:r=>pf(pct(r.b.rec,r.b.ord))}];
+ const v=cmpRows(b=>b.o.vendor),d=cmpRows(b=>b.rdep);tbl('cv',cols('Vendor'),v.rows,15,v.t);tbl('cd',cols('Department'),d.rows,15,d.t)}
+let SEL={};const cmpOn=()=>!!SEL.cmp&&codes($('cA').value).length>0&&codes($('cB').value).length>0;
+function cClr(){$('cA').value='';$('cB').value='';render()}
+function cmpData(all){const la=codes($('cA').value).join('+'),lb=codes($('cB').value).join('+'),sg=n=>(n>=0?'+':'')+fmt(n),
+ cr=r=>[r.k,fmt(r.a.ord),fmt(r.b.ord),sg(r.a.ord-r.b.ord),r.b.ord>0?pf((r.a.ord-r.b.ord)/r.b.ord*100):'-',fmt(r.a.rec),fmt(r.b.rec),pf(pct(r.a.rec,r.a.ord)),pf(pct(r.b.rec,r.b.ord))],v=cmpRows(b=>b.o.vendor),d=cmpRows(b=>b.rdep);
+ return{la,lb,vend:[...v.rows.slice(0,all?1e5:22).map(cr),cr(v.t)],dept:[...d.rows.slice(0,all?1e5:22).map(r=>cr(r).slice(0,5)),cr(d.t).slice(0,5)]}}
+
+/* ---------- exports ---------- */
+const flat=(l,kf,label)=>agg(l,kf).sort(byOrd).map(r=>{const m=M(r);return{[label]:r.k,Orders:r.orders.size,Ordered:Math.round(r.ord),Received:Math.round(r.rec),Pending:Math.round(m.pend),'Fill %':+m.fill.toFixed(1),Overdue:Math.round(r.over),Returns:Math.round(r.ret),'On-time %':m.ont==null?'':+m.ont.toFixed(1),'Avg/day':Math.round(m.avg),'Current/day (7d)':Math.round(m.cur),'Days to finish':m.eta??''}});
+function xls(){const wb=XLSX.utils.book_new(),add=(n,r)=>XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(r),n),S=SEL;
+ if(S.sum)add('Summary',flat(F,()=>'Total','Scope'));if(S.ven)add('Vendor',flat(F,b=>b.o.vendor,'Vendor'));
+ if(S.dep){add('Department',flat(F,b=>b.rdep,'Department'));add('Dept x Vendor',flat(F,b=>b.rdep+' | '+b.o.vendor,'Department | Vendor'))}
+ if(S.sec)add('Section',flat(F,b=>b.rsec,'Section'));if(S.brd)add('Brand',flat(F,b=>b.rbrand,'Brand'));
+ if(S.mer)add('Merchandiser x Vendor',flat(F,b=>b.mer+' | '+b.o.vendor,'Merchandiser | Vendor'));if(S.wh)add('WH Head',flat(F,b=>b.wh,'WH Head'));if(S.sea)add('Season',flat(F,b=>b.season,'Season'));
+ if(S.ord)add('Orders',agg(F,b=>b.o.no).sort(byOrd).map(r=>({'Order No':r.k,Season:[...r.seasons].join(', '),Vendor:r.o.vendor,'Order date':dstr(r.o.od),'Valid To':dstr(r.o.due),Ordered:Math.round(r.ord),Received:Math.round(r.rec),Pending:Math.round(M(r).pend),'Last GRC':dstr(r.last)})));
+ if(cmpOn()){const C=cmpData(true),mk=(x,l)=>x.rows.map(r=>({[l]:r.k,[`${C.la} Ordered`]:Math.round(r.a.ord),[`${C.lb} Ordered`]:Math.round(r.b.ord),Change:Math.round(r.a.ord-r.b.ord),[`${C.la} Received`]:Math.round(r.a.rec),[`${C.lb} Received`]:Math.round(r.b.rec)}));
+  add('Compare Vendor',mk(cmpRows(b=>b.o.vendor),'Vendor'));add('Compare Dept',mk(cmpRows(b=>b.rdep),'Department'))}
+ if(S.unm)add('Not in Item Master',agg(BK.filter(b=>!b.mapped),b=>b.ik).map(r=>({Division:r.b.div,Section:r.b.sec,Dept:r.b.dep,Brand:r.b.brand,Orders:r.orders.size,Ordered:Math.round(r.ord),Received:Math.round(r.rec)})));
+ XLSX.writeFile(wb,'Sourcing_Report_'+dstr(maxD)+'.xlsx')}
+function unmXls(){const r=agg(BK.filter(b=>!b.mapped),b=>b.ik).map(a=>({Unique:[a.b.div,a.b.sec,a.b.dep,a.b.brand].join('-'),Division:a.b.div,Section:a.b.sec,Dept:a.b.dep,Brand:a.b.brand,'Rev Sec':'','Rev Dept':'','Rev Brand':'',Merchandiser:'','WH Head':''}));
+ const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(r),'Item Master');XLSX.writeFile(wb,'Item_master_new_items.xlsx')}
+
+/* ---------- proper PDF + PPT report ---------- */
+let LOGO=null;
+async function logos(){if(LOGO)return LOGO;const g=async u=>{try{const b=await(await fetch(u)).blob();return await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)})}catch(e){return null}};LOGO={otto:await g('img/otto-logo.png'),cb:await g('img/cb-logo.jpg')};return LOGO}
+function topN(l,kf,n){const a=agg(l,kf).sort(byOrd);if(a.length<=n)return a;const rest=tot(a.slice(n).flatMap(x=>l.filter(b=>kf(b)===x.k)));rest.k='Others ('+(a.length-n)+')';return a.slice(0,n).concat(rest)}
+const trT=t=>t==null?'':` (${t>=0?'+':''}${t.toFixed(0)}%)`;
+function repData(){const T=tot(F),m=M(T),fl=[['fVendor','Vendor'],['fMer','Merchandiser'],['fWh','WH Head'],['fDep','Department'],['fBrand','Brand']].filter(x=>$(x[0]).value).map(x=>x[1]+': '+$(x[0]).value);
+ const vr=r=>{const q=M(r);return[r.k,r.orders.size,fmt(r.ord),fmt(r.rec),fmt(q.pend),pf(q.fill),r.over>0?fmt(r.over):'-',r.ret?fmt(r.ret):'-',q.ont==null?'-':pf(q.ont),fmt(q.avg),fmt(q.cur)+trT(q.tr)]};
+ const sr=r=>{const q=M(r);return[r.k,fmt(r.ord),fmt(r.rec),fmt(q.pend),pf(q.fill),fmt(q.avg),fmt(q.cur)]};
+ const wt=(l,kf,n,f)=>[...topN(l,kf,n).map(f),f(T)];
+ return{info:`GRC up to ${dstr(maxD)}   |   Orders: ${T.orders.size}   |   Season: ${$('fSeason').value||'All'}`+(fl.length?'   |   '+fl.join(', '):'')+(cmpOn()?`   |   Compare: ${codes($('cA').value).join('+')} vs ${codes($('cB').value).join('+')}`:'')+`   |   Report date: ${dstr(TODAY)}`,
+  kp:[['PO Ordered',fmt(T.ord),T.orders.size+' orders'],['Received (net)',fmt(T.rec),'Returns '+fmt(T.ret)],['Pending',fmt(m.pend),'Overdue '+fmt(T.over)],['Fill %',pf(m.fill),'received / ordered'],['On-time %',m.ont==null?'-':pf(m.ont),'vs PO Valid To'],['Avg run rate',fmt(m.avg),'pcs/day since first GRC'],['Current run rate',fmt(m.cur),'pcs/day, last 7d'+trT(m.tr)],['Days to finish',m.eta==null?'-':String(m.eta),'pending / current rate']],
+  vend:wt(F,b=>b.o.vendor,18,vr),dept:wt(F,b=>b.rdep,12,sr),mer:wt(F,b=>b.mer,12,sr),wh:wt(F,b=>b.wh,8,sr),
+  od:agg(F,b=>b.o.no).filter(r=>r.over>0).sort((a,b)=>b.over-a.over).slice(0,10).map(r=>[r.k,r.o.vendor,dstr(r.o.due),fmt(r.ord),fmt(r.rec),fmt(r.over)])}}
+const HV=['Vendor','Orders','Ordered','Received','Pending','Fill %','Overdue','Returns','On-time','Avg/day','Current/day (7d)'],HS=n=>[n,'Ordered','Received','Pending','Fill %','Avg/day','Current/day'],HO=['Order No','Vendor','Valid To','Ordered','Received','Overdue'];
+async function pdf(){
+ if(!(window.jspdf&&window.jspdf.jsPDF)){alert('PDF library could not be loaded. Check the internet connection and refresh.');return}
+ if(!F.length){alert('Load the data first.');return}
+ const D=repData(),L=await logos(),doc=new window.jspdf.jsPDF({orientation:'landscape',unit:'mm',format:'a4'}),W=297,INK=[11,32,20],OR=[248,165,26],MU=[95,107,122];
+ const txt=(t,x,y,sz,b,c,o)=>{doc.setFont('times',b?'bold':'normal');doc.setFontSize(sz);doc.setTextColor(...(c||INK));doc.text(t,x,y,o)};
+ const mast=()=>{if(L.otto)doc.addImage(L.otto,'PNG',10,5,16,16);if(L.cb)doc.addImage(L.cb,'JPEG',W-10-33,8,33,10.5);txt('Otto Clothing Pvt Ltd',W/2,16,22,1,INK,{align:'center'});doc.setDrawColor(...OR);doc.setLineWidth(.9);doc.line(10,23,W-10,23)};
+ const sec=(t,x,y,w,n)=>{txt(t,x,y,10,1);if(n)txt(n,x+w,y,7,0,MU,{align:'right'});doc.setDrawColor(...OR);doc.setLineWidth(.5);doc.line(x,y+1.4,x+w,y+1.4)};
+ const tb=(x,w,y,head,body,cw)=>{doc.autoTable({startY:y,margin:{left:x,right:W-x-w},tableWidth:w,head:[head],body,theme:'grid',
+  styles:{font:'times',fontSize:7.5,cellPadding:{top:.9,bottom:.9,left:1.4,right:1.4},textColor:INK,lineColor:[220,226,234],lineWidth:.1,overflow:'ellipsize'},
+  headStyles:{fillColor:OR,textColor:INK,fontStyle:'bold'},columnStyles:Object.fromEntries(cw.map((c,i)=>[i,{cellWidth:c,halign:i?'right':'left'}])),
+  didParseCell:d=>{if(d.section==='body'&&d.row.raw[0]==='Total'){d.cell.styles.fillColor=[255,243,220];d.cell.styles.fontStyle='bold'}}});return doc.lastAutoTable.finalY};
+ if(SEL.sum){
+ mast();txt('Vendor Wise Inward Report - PO vs GRC',W/2,30,14,1,INK,{align:'center'});
+ doc.setFillColor(230,240,233);doc.roundedRect(10,33,277,7,1.5,1.5,'F');txt(D.info,13,37.8,8.5,0);
+ const tw=(277-7*3)/8;D.kp.forEach((k,i)=>{const x=10+i*(tw+3);doc.setDrawColor(220,226,234);doc.setLineWidth(.3);doc.setFillColor(255,255,255);doc.roundedRect(x,43,tw,18,2,2,'FD');txt(k[0],x+2.5,48,7.5,1);txt(k[1],x+2.5,54.5,13,1);txt(k[2],x+2.5,59,6.5,0,MU)});
+ sec('Vendor wise',10,67,277,'Top 18 vendors by ordered qty');
+ tb(10,277,69.5,HV,D.vend,[64,13,23,23,23,17,21,19,17,20,37]);
+ doc.addPage();mast();txt('Department, Merchandiser and Overdue Summary',W/2,30,14,1,INK,{align:'center'});
+ sec('Department wise',10,38,150);const y1=tb(10,150,40.5,HS('Department'),D.dept,[48,20,20,20,14,14,14]);
+ sec('Merchandiser wise',165,38,122);const y2=tb(165,122,40.5,HS('Merchandiser'),D.mer,[38,17,17,17,11,11,11]);
+ const y=Math.max(y1,y2)+7;
+ sec('Top overdue orders',10,y,170,'Pending qty after PO Valid To');tb(10,170,y+2.5,HO,D.od.length?D.od:[['-','No overdue orders','-','-','-','-']],[38,60,20,18,18,16]);
+ sec('WH Head wise',185,y,102);tb(185,102,y+2.5,HS('WH Head'),D.wh,[30,13,13,13,11,11,11]);
+ }
+ if(cmpOn()){const C=cmpData(),H=['Vendor',C.la+' Ord',C.lb+' Ord','Change','Chg %',C.la+' Rec',C.lb+' Rec',C.la+' Fill',C.lb+' Fill'];
+  if(SEL.sum)doc.addPage();mast();txt(`Season Comparison - ${C.la} (A) vs ${C.lb} (B)`,W/2,30,14,1,INK,{align:'center'});
+  sec('Vendor wise',10,38,165);tb(10,165,40.5,H,C.vend,[45,17,17,17,12,17,17,12,11]);sec('Department wise',180,38,107);tb(180,107,40.5,['Department',...H.slice(1,5)],C.dept,[37,18,18,18,16])}
+ const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);txt('Prepared by C&B Consulting & Beyond  |  Received = GRC receive - return, matched on ORDER_NO  |  Current run rate = last 7 days / 7  |  On-time = received on or before PO Valid To',10,204,7,0,MU);txt(`Page ${i} of ${n}`,W-10,204,7,0,MU,{align:'right'})}
+ doc.save('Inward_Report_'+dstr(maxD)+'.pdf')}
+function vrow(r){const q=M(r);return[r.k,r.orders.size,fmt(r.ord),fmt(r.rec),fmt(q.pend),pf(q.fill),r.over>0?fmt(r.over):'-',r.ret?fmt(r.ret):'-',q.ont==null?'-':pf(q.ont),fmt(q.avg),fmt(q.cur)+trT(q.tr)]}
+async function ppt(){
+ if(typeof PptxGenJS==='undefined'){alert('PPT library could not be loaded. Check the internet connection and refresh.');return}
+ const D=repData(),L=await logos(),p=new PptxGenJS(),INK='0B2014',OR='F8A51A',FT='Cambria',sp=u=>u.replace(/^data:/,''),S=SEL,CW=[3,.7,1,1,1,.8,.9,.8,.8,.9,1.63];p.layout='LAYOUT_WIDE';
+ const slide=t=>{const s=p.addSlide();if(L.otto)s.addImage({data:sp(L.otto),x:.4,y:.1,w:.75,h:.75});if(L.cb)s.addImage({data:sp(L.cb),x:10.9,y:.28,w:2,h:.64});
+  s.addText('Otto Clothing Pvt Ltd',{x:2,y:.2,w:9.3,h:.6,align:'center',fontFace:FT,bold:true,fontSize:26,color:INK});
+  s.addShape(p.ShapeType.rect,{x:.4,y:.92,w:12.53,h:.045,fill:{color:OR},line:{color:OR}});
+  s.addText(t,{x:.4,y:1.0,w:12.53,h:.4,align:'center',fontFace:FT,bold:true,fontSize:16,color:INK});
+  s.addText('Prepared by C&B Consulting & Beyond',{x:.4,y:7.1,w:6,h:.25,fontFace:FT,fontSize:9,color:'5F6B7A'});return s};
+ const sec=(s,t,x,y,w)=>{s.addText(t,{x,y,w,h:.28,fontFace:FT,bold:true,fontSize:12,color:INK});s.addShape(p.ShapeType.rect,{x,y:y+.29,w,h:.025,fill:{color:OR},line:{color:OR}})};
+ const tb=(s,x,y,w,head,rows,cw,fs,left,rh)=>{const lf=left||1,hd=head.map((t,i)=>({text:t,options:{bold:true,fill:{color:OR},color:INK,fontSize:fs,align:i<lf?'left':'right'}}));
+  const bd=rows.map(r=>{const c=Array.isArray(r)?r:r.c,ty=Array.isArray(r)?(r[0]==='Total'?'tot':''):r.t;return c.map((t,i)=>{const o={fontSize:fs,align:i<lf?'left':'right'};if(ty==='tot'){o.bold=true;o.fill={color:'FFF3DC'}}else if(ty==='g'){o.bold=true;o.fill={color:'E6F0E9'}}return{text:String(t),options:o}})});
+  s.addTable([hd,...bd],{x,y,w,colW:cw,rowH:rh||.24,fontFace:FT,color:INK,border:{type:'solid',color:'DCE2EA',pt:.5}})};
+ const paged=(title,head,rows,cw,left,tot)=>{const per=17,k=Math.max(1,Math.ceil(rows.length/per));for(let i=0;i<k;i++){const part=rows.slice(i*per,(i+1)*per);if(tot&&i===k-1)part.push(tot);tb(slide(k>1?`${title} (${i+1}/${k})`:title),.4,1.5,12.53,head,part,cw,9,left,.27)}};
+ const T=tot(F),TT={t:'tot',c:vrow(T)},H1=l=>[l,...HV.slice(1)],flat=kf=>agg(F,kf).sort(byOrd).map(vrow),
+  grp=kf=>{const rows=[];agg(F,kf).sort(byOrd).forEach(g=>{rows.push({t:'g',c:vrow(g)});agg(F.filter(b=>kf(b)===g.k),b=>b.o.vendor).sort(byOrd).forEach(v=>{const c=vrow(v);c[0]='    '+c[0];rows.push({t:'',c})})});return rows};
+ if(S.sum){let s=slide('Vendor Wise Inward Report - PO vs GRC');
+  s.addText(D.info.replace(/ {2,}/g,' '),{x:.4,y:1.42,w:12.53,h:.3,fontFace:FT,fontSize:10,color:INK,fill:{color:'E6F0E9'}});
+  D.kp.forEach((k,i)=>s.addText([{text:k[0],options:{fontSize:9,bold:true,breakLine:true}},{text:k[1],options:{fontSize:16,bold:true,breakLine:true}},{text:k[2],options:{fontSize:7,color:'5F6B7A'}}],{x:.4+i*1.57,y:1.82,w:1.5,h:.95,fontFace:FT,color:INK,align:'left',valign:'middle',fill:{color:'FFFFFF'},line:{color:'DCE2EA',width:.75}}));
+  sec(s,'Vendor wise (top 12)',.4,2.9,12.53);tb(s,.4,3.28,12.53,HV,[...D.vend.slice(0,12),D.vend[D.vend.length-1]],[2.9,.7,1.05,1.05,1.05,.8,.95,.85,.8,.9,1.48],8);
+  s=slide('Department, Merchandiser and Overdue Summary');
+  sec(s,'Department wise',.4,1.5,6.2);tb(s,.4,1.88,6.2,HS('Department'),[...D.dept.slice(0,8),D.dept[D.dept.length-1]],[1.9,.85,.85,.85,.6,.55,.6],8);
+  sec(s,'Merchandiser wise',6.73,1.5,6.2);tb(s,6.73,1.88,6.2,HS('Merchandiser'),[...D.mer.slice(0,8),D.mer[D.mer.length-1]],[1.9,.85,.85,.85,.6,.55,.6],8);
+  sec(s,'Top overdue orders',.4,4.5,6.2);tb(s,.4,4.88,6.2,HO,D.od.length?D.od.slice(0,6):[['-','No overdue orders','-','-','-','-']],[1.6,1.7,.85,.7,.7,.65],8);
+  sec(s,'WH Head wise',6.73,4.5,6.2);tb(s,6.73,4.88,6.2,HS('WH Head'),[...D.wh.slice(0,5),D.wh[D.wh.length-1]],[1.9,.85,.85,.85,.6,.55,.6],8)}
+ if(S.ven)paged('Vendor wise',HV,flat(b=>b.o.vendor),CW,1,TT);
+ if(S.dep)paged('Department wise - Vendor',H1('Department / Vendor'),grp(b=>b.rdep),CW,1,TT);
+ if(S.sec)paged('Section wise',H1('Section'),flat(b=>b.rsec),CW,1,TT);
+ if(S.brd)paged('Brand wise',H1('Brand'),flat(b=>b.rbrand),CW,1,TT);
+ if(S.mer)paged('Merchandiser - Vendor',H1('Merchandiser / Vendor'),grp(b=>b.mer),CW,1,TT);
+ if(S.wh)paged('WH Head wise',H1('WH Head'),flat(b=>b.wh),CW,1,TT);
+ if(S.sea)paged('Season wise',H1('Season'),flat(b=>b.season),CW,1,TT);
+ if(S.ord){const st=r=>{const q=M(r).pend;return r.o.noPO?'No PO':r.ord>0&&q<=r.ord*.02?'Complete':r.over>0?'Overdue':r.rec<=0?'Not started':'In progress'};
+  paged('Order wise (top 150 by pending qty)',['Order No','Vendor','Order date','Valid To','Ordered','Received','Pending','Fill %','Last GRC','Status'],agg(F,b=>b.o.no).sort((a,b)=>M(b).pend-M(a).pend).slice(0,150).map(r=>[r.k,r.o.vendor,dstr(r.o.od),dstr(r.o.due),fmt(r.ord),fmt(r.rec),fmt(M(r).pend),pf(M(r).fill),dstr(r.last),st(r)]),[1.9,3,.95,.95,.9,.9,.9,.7,.95,1.38],2)}
+ if(cmpOn()){const C=cmpData(true),H=['Vendor',C.la+' Ord',C.lb+' Ord','Change','Chg %',C.la+' Rec',C.lb+' Rec',C.la+' Fill',C.lb+' Fill'],ti=`Season Comparison - ${C.la} (A) vs ${C.lb} (B)`;
+  paged(ti+' - Vendor wise',H,C.vend.slice(0,-1),[4.5,1.1,1.1,1.1,.9,1.1,1.1,.8,.83],1,{t:'tot',c:C.vend[C.vend.length-1]});
+  paged(ti+' - Department wise',['Department',...H.slice(1,5)],C.dept.slice(0,-1),[4.5,2,2,2,2.03],1,{t:'tot',c:C.dept[C.dept.length-1]})}
+ if(S.unm)paged('Not in Item Master',['Division','Section','Department','Brand','Orders','Ordered','Received'],agg(BK.filter(b=>!b.mapped),b=>b.ik).sort(byOrd).map(r=>[r.b.div,r.b.sec,r.b.dep,r.b.brand,r.orders.size,fmt(r.ord),fmt(r.rec)]),[1.9,1.9,3.4,2.5,.8,1,1.03],4);
+ p.writeFile({fileName:'Inward_Report_'+dstr(maxD)+'.pptx'})}
+
+/* ---------- Auth & Users (with localStorage persistence) ---------- */
+let U=null,USERS=[];
+const tabOK=t=>t==='acct'?!!U:(!U||U.admin||!U.tabs||U.tabs.includes(t));
+const scopeOK=b=>!U||!U.scope||Object.entries({mer:b.mer,vendor:b.o.vendor,dept:b.rdep,wh:b.wh,brand:b.rbrand}).every(([k,v])=>!U.scope[k]||[].concat(U.scope[k]).includes(v));
+const saveUsersLocal=()=>{try{localStorage.setItem('otto_users',JSON.stringify(USERS))}catch(e){}};
+async function sha(pw,salt){
+ if(window.crypto&&crypto.subtle){
+  const e=new TextEncoder(),k=await crypto.subtle.importKey('raw',e.encode(pw),'PBKDF2',false,['deriveBits']),b=await crypto.subtle.deriveBits({name:'PBKDF2',salt:e.encode(salt),iterations:100000,hash:'SHA-256'},k,256);
+  return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+ }
+ // Fallback hash for non-HTTPS local preview
+ let h1=0xdeadbeef,h2=0x41c6ce57;const str=salt+':'+pw;
+ for(let i=0;i<str.length;i++){const ch=str.charCodeAt(i);h1=Math.imul(h1^ch,2654435761);h2=Math.imul(h2^ch,1597334677)}
+ return (h1>>>0).toString(16).padStart(8,'0')+(h2>>>0).toString(16).padStart(8,'0');
+}
+async function boot(){
+ let users=null;
+ try{const r=await fetch('users.json?t='+Date.now(),{cache:'no-store'});if(r.ok)users=await r.json()}catch(e){}
+ let locUsers=null;
+ try{const ls=localStorage.getItem('otto_users');if(ls)locUsers=JSON.parse(ls)}catch(e){}
+ if(locUsers&&Array.isArray(locUsers)&&locUsers.length){
+  if(users&&Array.isArray(users)){
+   const map=new Map(users.map(u=>[u.id.toLowerCase(),u]));
+   locUsers.forEach(u=>map.set(u.id.toLowerCase(),u));
+   USERS=[...map.values()];
+  }else USERS=locUsers;
+ }else if(users){USERS=users}
+ if(!USERS.length){enter(null);return}
+ let s=null;try{s=sessionStorage.getItem('otto_user')}catch(e){}
+ const u=s&&USERS.find(x=>x.id.toLowerCase()===s.toLowerCase());
+ if(u){enter(u);return}
+ $('login').classList.remove('hidden');$('lid').focus()}
+
+async function doLogin(){
+ const id=$('lid').value.trim().toLowerCase(),u=USERS.find(x=>x.id.toLowerCase()===id);
+ try{
+  if(u&&await sha($('lpw').value,cred(u).salt)===cred(u).hash){
+   try{sessionStorage.setItem('otto_user',u.id)}catch(e){}
+   $('lpw').value='';$('login').classList.add('hidden');enter(u);
+  }else $('lerr').textContent='Invalid user ID or password.';
+ }catch(e){$('lerr').textContent='Login error: '+e.message}
+}
+function logout(){try{sessionStorage.removeItem('otto_user')}catch(e){}location.reload()}
+function enter(u){
+ U=u;$('app').classList.remove('hidden');
+ if(!tabOK('grp'))$('n-grp').classList.add('hidden');
+ if(!tabOK('sea'))$('n-sea').classList.add('hidden');
+ if(!u)$('n-acct').classList.add('hidden');
+ if(u){$('who').innerHTML=`Signed in: <b>${esc(u.name||u.id)}</b> &nbsp;·&nbsp; <a href="#" onclick="logout();return false">Sign out</a>`;
+  if(!u.admin&&u.dl===false)document.querySelectorAll('.dl').forEach(x=>x.classList.add('hidden'))}
+ show('summary');start()}
+let LOCAL={};try{LOCAL=JSON.parse(localStorage.getItem('otto_pw')||'{}')}catch(e){}
+const cred=u=>{const o=LOCAL[u.id];return o&&o.base===u.hash?o:u};
+const rnd=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(x=>x.toString(16).padStart(2,'0')).join('');
+const SECS=[['sum','Summary (KPIs, top vendors, department, merchandiser, overdue, WH head)'],['ven','Vendor wise (all vendors)'],['dep','Department wise - Vendor'],['sec','Section wise'],['brd','Brand wise'],['mer','Merchandiser - Vendor'],['wh','WH Head wise'],['sea','Season wise'],['ord','Order wise'],['unm','Not in Item Master']];
+let DLK='';
+function dlPop(k){if(!F.length){alert('Load the data first.');return}DLK=k;const ok=codes($('cA').value).length>0&&codes($('cB').value).length>0,pf2=k==='pdf';
+ $('dlt').textContent={xls:'Download Excel',pdf:'Download PDF',ppt:'Download PPT'}[k]+' - choose the reports';
+ $('dlb').innerHTML=(pf2?'':'<label class="fl" style="margin-bottom:8px"><input type="checkbox" checked style="min-width:0" onchange="document.querySelectorAll(\'.dlc:not(:disabled)\').forEach(x=>x.checked=this.checked)"> <b>Select all</b></label>')+
+  (pf2?[['sum','Overall summary (2 pages)'],['cmp','Season comparison page']]:SECS).map(([v,l])=>{const dis=(v==='cmp'&&!ok)||(pf2&&v==='sum');
+   return`<label class="fl" style="margin:5px 0;font-weight:400"><input type="checkbox" class="dlc" value="${v}" ${dis?'disabled':''} ${v==='cmp'&&!ok?'':'checked'} style="min-width:0"> ${l}${v==='cmp'?(ok?` <small>(${codes($('cA').value).join('+')} vs ${codes($('cB').value).join('+')})</small>`:' <small style="color:var(--muted)">(choose Season A and B first)</small>'):''}</label>`}).join('');
+ $('dlp').classList.remove('hidden')}
+function dlClose(){$('dlp').classList.add('hidden')}
+function dlGo(){const s={};document.querySelectorAll('.dlc').forEach(x=>s[x.value]=x.checked);if(!Object.values(s).some(Boolean)){alert('Tick at least one report.');return}SEL=s;dlClose();({xls,pdf,ppt})[DLK]()}
+let CHG=null;
+function dlJson(o,n){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o,null,1)],{type:'application/json'}));a.download=n;a.click()}
+async function chgPw(){const m=$('pwm');m.removeAttribute('style');m.className='status error';
+ if(!U){m.textContent='Login is not enabled on this page.';return}
+ const u=USERS.find(x=>x.id===U.id),cur=$('pwc').value,nw=$('pwn').value,cf=$('pwf').value;
+ try{if(!u||await sha(cur,cred(u).salt)!==cred(u).hash){m.textContent='Current password is wrong.';return}}catch(e){m.textContent='Error checking password.';return}
+ if(nw.length<6){m.textContent='New password needs at least 6 characters.';return}
+ if(nw!==cf){m.textContent='New password and confirm password do not match.';return}
+ if(nw===cur){m.textContent='New password must be different from the current one.';return}
+ const salt=rnd(8),hash=await sha(nw,salt),base=u.hash;
+ try{LOCAL[u.id]={salt,hash,base};localStorage.setItem('otto_pw',JSON.stringify(LOCAL))}catch(e){}
+ CHG={id:u.id,salt,hash};if(U.admin){u.salt=salt;u.hash=hash;saveUsersLocal()}
+ ['pwc','pwn','pwf'].forEach(i=>$(i).value='');m.className='status';m.style.background='var(--good-soft)';m.style.color='var(--good)';
+ m.innerHTML='Password changed. Use the new password from now on, on this computer.<br>'+(U.admin?'To make it work on every computer, go to <b>User access</b> below, download users.json and upload it to GitHub.':'To make it work on other computers, <a href="#" onclick="dlJson(CHG,\'password-change-\'+CHG.id+\'.json\');return false"><b>download this file</b></a> and send it to your admin.')}
+
+function acctInit(){const a=$('adm');if(!U||!U.admin){a.classList.add('hidden');return}a.classList.remove('hidden');
+ if(!$('admTabs').innerHTML)$('admTabs').innerHTML=[...TABS,['grp','Groupings'],['sea','Seasons']].map(t=>`<label class="fl" style="font-weight:400;display:inline-flex;margin:2px 12px 2px 0"><input type="checkbox" class="tbx" value="${t[0]}" ${['unm','grp','sea'].includes(t[0])?'':'checked'} style="min-width:0"> ${t[1]}</label>`).join('');admDraw()}
+async function admAdd(){
+ const id=$('nid').value.trim().toLowerCase(),pw=$('npw').value;
+ if(!id||pw.length<6){alert('User ID is required and the password needs at least 6 characters.');return}
+ const salt=rnd(8),u={id,name:$('nname').value.trim()||id,salt,hash:await sha(pw,salt),admin:$('nadm').checked,tabs:[...document.querySelectorAll('.tbx:checked')].map(x=>x.value),dl:$('ndl').checked,scope:{}};
+ [['mer','nsm'],['vendor','nsv'],['dept','nsd'],['wh','nsw'],['brand','nsb']].forEach(([k,i])=>{const v=$(i).value.trim();if(v)u.scope[k]=v.split(';').map(s=>s.trim()).filter(Boolean)});
+ if(!Object.keys(u.scope).length)delete u.scope;
+ USERS=USERS.filter(x=>x.id.toLowerCase()!==id);USERS.push(u);
+ saveUsersLocal();
+ ['nid','nname','npw','nsm','nsv','nsd','nsw','nsb'].forEach(i=>$(i).value='');
+ $('admm').textContent=`User "${u.name}" (${u.id}) saved and ready to sign in.`;
+ admDraw()}
+function admDraw(){$('admList').innerHTML='<div class="tbl-wrap"><table><thead><tr><th>ID</th><th>Name</th><th>Admin</th><th>Reports</th><th>Download</th><th>Data limit</th><th></th></tr></thead><tbody>'+USERS.map((u,i)=>`<tr><td>${esc(u.id)}</td><td>${esc(u.name)}</td><td>${u.admin?'Yes':'-'}</td><td>${u.admin?'All':esc((u.tabs||[]).join(', '))}</td><td>${u.dl===false?'No':'Yes'}</td><td>${u.scope?esc(Object.entries(u.scope).map(([k,v])=>k+': '+[].concat(v).join('; ')).join(' | ')):'-'}</td><td>${U&&u.id===U.id?'(you)':`<button class="btn" onclick="admRm(${i})">Remove</button>`}</td></tr>`).join('')+'</tbody></table></div>'}
+function admRm(i){USERS.splice(i,1);saveUsersLocal();admDraw()}
+function admDl(){if(!USERS.some(u=>u.admin)){alert('Keep at least one admin user.');return}dlJson(USERS,'users.json')}
+async function admImp(e){let n=0;for(const f of e.target.files){try{const c=JSON.parse(await f.text()),u=USERS.find(x=>x.id===c.id);if(u&&c.salt&&c.hash){u.salt=c.salt;u.hash=c.hash;n++}}catch(x){}}e.target.value='';saveUsersLocal();alert(n+' password change(s) imported. Now download users.json and upload it to GitHub.');admDraw()}
+
+const cmpAvail=()=>codes($('cA').value).length>0&&codes($('cB').value).length>0;
+function cmpUI(){const ok=cmpAvail();document.querySelectorAll('.cmpb').forEach(x=>x.disabled=!ok);$('dmhint').textContent=ok?`(${codes($('cA').value).join('+')} vs ${codes($('cB').value).join('+')})`:'(choose Season and Compare with)'}
+function dlMenu(e){e.stopPropagation();const p=$('dlmp'),o=p.classList.contains('on');document.querySelectorAll('.ddp.on').forEach(x=>x.classList.remove('on'));if(!o)p.classList.add('on')}
+function dlStart(k,c){if(!F.length){alert('Load the data first.');return}if(c){SEL={cmp:true};({xls,pdf,ppt})[k]();return}if(k==='pdf'){SEL={sum:true};pdf();return}dlPop(k)}
+
+function nav(p){
+ ['report','grp','sea','acct'].forEach(x=>{
+  $('p-'+x).classList.toggle('hidden',x!==p);
+  $('n-'+x).classList.toggle('active',x===p);
+ });
+ $('ptitle').textContent={report:'Vendor Wise Inward Report',grp:'Groupings',sea:'Seasons',acct:'Account'}[p];
+ if(p==='grp')grpInit();
+ if(p==='sea')seaInit();
+ if(p==='acct')acctInit();
+}
+
+/* ---------- groupings (no quantities) ---------- */
+let IMV=new Map(),GNEW={},NWL=[],EXL=[],GQ='';
+const GC=['REV SEC','REV DEPT','REV BRAND','MERCHANDISER','WH HEAD'],GL={'REV SEC':'Rev Sec','REV DEPT':'Rev Dept','REV BRAND':'Rev Brand','MERCHANDISER':'Merchandiser','WH HEAD':'WH Head'},q2=s=>esc(s).replace(/"/g,'&quot;');
+const gIn=(c,v,fn)=>`<input class="in" list="dl-${c.replace(' ','_')}" value="${q2(v)}" onchange="${fn}">`;
+function grpInit(){if(!BK.length){$('gmsg').textContent='Load the data first.';return}
+ $('gdl').innerHTML=GC.map(c=>`<datalist id="dl-${c.replace(' ','_')}">${[...new Set([...IMV.values()].map(r=>S(r[c])).filter(Boolean))].sort().map(x=>`<option value="${q2(x)}">`).join('')}</datalist>`).join('');
+ NWL=agg(BK.filter(b=>!b.mapped),b=>b.ik).sort(byOrd);
+ $('gcount').textContent=NWL.length?NWL.length+' not grouped yet':'all items are grouped';
+ tbl('gnew',[{h:'Division',f:r=>esc(r.b.div)},{h:'Section',f:r=>esc(r.b.sec)},{h:'Department',f:r=>esc(r.b.dep)},{h:'Brand',f:r=>esc(r.b.brand)},...GC.map(c=>({h:GL[c],f:r=>gIn(c,(GNEW[r.k]||{})[c]||'',`gNw(${r._i},'${c}',this.value)`)}))],NWL.map((r,i)=>({...r,_c:'gnew',_i:i})),15);
+ grpEx()}
+function gNw(i,c,v){const k=NWL[i].k;(GNEW[k]=GNEW[k]||{})[c]=v.trim()}
+function grpEx(){EXL=[...IMV.values()].sort((a,b)=>S(a.DIVISION+a.SECTION+a.DEPT).localeCompare(S(b.DIVISION+a.SECTION+a.DEPT)));const q=GQ.toLowerCase();
+ tbl('gex',[{h:'Division',f:x=>esc(x.r.DIVISION)},{h:'Section',f:x=>esc(x.r.SECTION)},{h:'Dept',f:x=>esc(x.r.DEPT)},{h:'Brand',f:x=>esc(x.r.BRAND)},...GC.map(c=>({h:GL[c],f:x=>gIn(c,S(x.r[c]),`gEd(${x._i},'${c}',this.value)`)}))],EXL.map((r,i)=>({r,_i:i})).filter(x=>!q||Object.values(x.r).join(' ').toLowerCase().includes(q)),15)}
+function gEd(i,c,v){EXL[i][c]=v.trim();$('gmsg').textContent='Unsaved changes - press the save button.'}
+async function saveIM(rows){const out=rows.map(r=>({Unique:S(r.UNIQUE)||[r.DIVISION,r.SECTION,r.DEPT,r.BRAND].map(S).join('-'),Division:S(r.DIVISION),Section:S(r.SECTION),Dept:S(r.DEPT),Brand:S(r.BRAND),'Rev Sec':S(r['REV SEC']),'Rev Dept':S(r['REV DEPT']),'Rev Brand':S(r['REV BRAND']),Merchandiser:S(r.MERCHANDISER),'WH Head':S(r['WH HEAD'])})),
+ wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(out),'Item Master');const buf=XLSX.write(wb,{type:'array',bookType:'xlsx'});
+ try{if(H&&await H.requestPermission({mode:'readwrite'})==='granted'){for await(const [n,e] of H.entries()){if(e.kind==='directory'&&kind(n)==='im'){const w=await(await e.getFileHandle('Groupings_updated.xlsx',{create:true})).createWritable();await w.write(buf);await w.close();return 'Saved in your Drive folder: '+n+'/Groupings_updated.xlsx'}}}}catch(e){}
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf]));a.download='Groupings_updated.xlsx';a.click();return 'Downloaded Groupings_updated.xlsx - put it in your Item Master folder in Drive.'}
+async function gSave(){const add=[];NWL.forEach(r=>{const v=GNEW[r.k];if(v&&GC.some(c=>v[c])){const b=r.b;add.push({UNIQUE:[b.div,b.sec,b.dep,b.brand].join('-'),DIVISION:b.div,SECTION:b.sec,DEPT:b.dep,BRAND:b.brand,'REV SEC':'','REV DEPT':'','REV BRAND':'',MERCHANDISER:'','WH HEAD':'',...v})}});
+ add.forEach(r=>IMV.set(key(r.DIVISION,r.SECTION,r.DEPT,r.BRAND),r));const rows=[...IMV.values()],msg=await saveIM(rows);RAW.im=rows;GNEW={};build();grpInit();$('gmsg').textContent=`${add.length} new grouping(s) added. ${msg}`}
+
+/* ---------- Seasons (code -> season, year, season name) ---------- */
+let SNEW={},SNL=[],SEX=[],SQ='';
+const sIn=(id,list,v,fn)=>`<input class="in" ${id?`id="${id}"`:''} ${list?`list="${list}"`:''} value="${q2(v)}" oninput="${fn}">`;
+function seaInit(){
+ if(!BK.length){$('smsg').textContent='Load the data first.';return}
+ const seas=[...new Set(Object.values(SEASONS).map(x=>S(x.season)).filter(Boolean).concat(['Summer','Winter','Autumn','Spring','Monsoon','Festive']))].sort();
+ const yrs=[...new Set(Object.values(SEASONS).map(x=>S(x.year)).filter(Boolean).concat([String(new Date().getFullYear()-1),String(new Date().getFullYear()),String(new Date().getFullYear()+1)]))].sort();
+ $('sdl').innerHTML=`<datalist id="dl-s-season">${seas.map(x=>`<option value="${q2(x)}">`).join('')}</datalist><datalist id="dl-s-year">${yrs.map(x=>`<option value="${q2(x)}">`).join('')}</datalist>`;
+ const unmCodes=[...new Set(BK.filter(b=>b.seasonCode!=='NA'&&!(SEASONS[b.seasonCode]&&S(SEASONS[b.seasonCode].name))).map(b=>b.seasonCode))].sort();
+ SNL=unmCodes.map(c=>({code:c}));
+ $('scount').textContent=SNL.length?SNL.length+' new code(s)':'all season codes are named';
+ tbl('snew',[
+  {h:'Season Code',f:r=>`<b>${esc(r.code)}</b>`},
+  {h:'Season',f:r=>sIn('','dl-s-season',(SNEW[r.code]||{}).season||'',`sNw('${esc(r.code)}','season',this.value,this)`)},
+  {h:'Year',f:r=>sIn('','dl-s-year',(SNEW[r.code]||{}).year||'',`sNw('${esc(r.code)}','year',this.value,this)`)},
+  {h:'Season Name (shown in report)',f:r=>sIn('sn-'+esc(r.code),'',(SNEW[r.code]||{}).name||'',`sNw('${esc(r.code)}','name',this.value,this)`)}
+ ],SNL.map(r=>({...r,_c:'gnew'})),15);
+ seaEx();
+}
+function sNw(code,field,val,el){
+ const o=SNEW[code]=SNEW[code]||{code,season:'',year:'',name:'',custom:false};
+ o[field]=val.trim();
+ if(field==='name')o.custom=!!o.name;
+ else if(!o.custom){
+  const auto=[o.season,o.year].filter(Boolean).join(' ').trim();
+  o.name=auto;
+  const ni=$('sn-'+code);if(ni)ni.value=auto;
+ }
+}
+function seaEx(){
+ SEX=Object.values(SEASONS).filter(x=>S(x.code)).sort((a,b)=>a.code.localeCompare(b.code));
+ const q=SQ.toLowerCase();
+ tbl('sex',[
+  {h:'Season Code',f:r=>`<b>${esc(r.code)}</b>`},
+  {h:'Season',f:r=>sIn('','dl-s-season',r.season||'',`sEd('${esc(r.code)}','season',this.value)`)},
+  {h:'Year',f:r=>sIn('','dl-s-year',r.year||'',`sEd('${esc(r.code)}','year',this.value)`)},
+  {h:'Season Name (shown in report)',f:r=>sIn('sexn-'+esc(r.code),'',r.name||'',`sEd('${esc(r.code)}','name',this.value)`)}
+ ],SEX.filter(r=>!q||(r.code+' '+r.season+' '+r.year+' '+r.name).toLowerCase().includes(q)),15);
+}
+function sEd(code,field,val){
+ const o=SEASONS[code]=SEASONS[code]||{code,season:'',year:'',name:''};
+ o[field]=val.trim();
+ if(field!=='name'){
+  const auto=[o.season,o.year].filter(Boolean).join(' ').trim();
+  if(auto){o.name=auto;const ni=$('sexn-'+code);if(ni)ni.value=auto}
+ }
+ $('smsg').textContent='Unsaved changes - press Save season mappings.';
+}
+function sSave(){
+ let added=0;
+ Object.values(SNEW).forEach(o=>{
+  const nm=S(o.name)||[o.season,o.year].filter(Boolean).join(' ').trim();
+  if(nm){SEASONS[o.code]={code:o.code,season:S(o.season),year:S(o.year),name:nm};added++}
+ });
+ SNEW={};
+ saveSeasonsLocal();
+ build();
+ seaInit();
+ $('smsg').textContent=`${added} new season(s) saved. Report updated with Season Names.`;
+}
+
+boot();
+</script>
+</body></html>
